@@ -34,6 +34,8 @@
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; position: relative; }
     input, select, button { padding: 7px 9px; border: 1px solid #bbb; border-radius: 5px; font-size: 13px; }
     input[type="text"] { flex: 1; }
+    input:disabled { background: #e9ecef; color: #666; cursor: not-allowed; }
+
     .primary-btn { background: var(--red); color: #fff; border: none; font-weight: bold; cursor: pointer; }
     .badge { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #eef2f5; color: #333; margin-left: 6px; }
     .status-note { font-size: 11px; color: #555; margin-bottom: 6px; }
@@ -118,6 +120,8 @@
           <label id="lblDep">Dep (HH:MM):</label>
           <input type="text" id="naviDep" value="08:00" style="max-width:85px;" />
           <label><input type="checkbox" id="chkDeletedNavi" onchange="runNavi()" /> <span id="lblDeleted2">Show Deleted Routes</span></label>
+          <label><input type="checkbox" id="chkCurrentTime" onchange="onCurrentTimeToggle()" /> <span id="lblCurrentTime">Current Time</span></label>
+
         </div>
 
         <div class="row">
@@ -565,6 +569,29 @@
       const total = ((Math.round(mins) % 1440) + 1440) % 1440;
       return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
     }
+    function syncCurrentTimeInput() {
+      const chk = document.getElementById("chkCurrentTime");
+      const depInput = document.getElementById("naviDep");
+      if (!chk || !depInput) return;
+
+      if (chk.checked) {
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        const changed = depInput.value !== hhmm;
+        depInput.value = hhmm;
+        depInput.disabled = true;
+        if (changed) runNavi();
+      } else {
+        depInput.disabled = false;
+      }
+    }
+
+    function onCurrentTimeToggle() {
+      syncCurrentTimeInput();
+      if (document.getElementById("chkCurrentTime").checked) {
+        runNavi();
+      }
+    }
 
     function toggleLang() {
       lang = lang === "EN" ? "ZH" : "EN";
@@ -575,6 +602,9 @@
       document.getElementById("tabMapBtn").textContent = lang === "EN" ? "🗺� Map" : "🗺� 地圖";
       document.getElementById("lblDeleted1").textContent = lang === "EN" ? "Show Deleted Routes" : "顯示已�消路線";
       document.getElementById("lblDeleted2").textContent = lang === "EN" ? "Show Deleted Routes" : "顯示已�消路線";
+
+      document.getElementById("lblCurrentTime").textContent = lang === "EN" ? "Current Time" : "";
+
       document.getElementById("lblOrigin").textContent = lang === "EN" ? "Origin Stop (type first syllable)" : "起點站（輸入開頭字節�拼音）";
       document.getElementById("lblDest").textContent = lang === "EN" ? "Destination Stop (type first syllable)" : "終點站（輸入開頭字節�拼音）";
       renderConditionMenus();
@@ -741,12 +771,12 @@
           const fare = Number(o.boarding_fare || 0);
           results.push({
             key: `${code}`,
-            type: lang === "EN" ? "Direct" : "",
+            type: lang === "EN" ? "Direct" : "",
             dep: boardArr,
             arr: boardArr + ride,
             totalMins: (boardArr + ride) - startMin,
             totalFare: fare,
-            summary: `${formatRouteName(code)}: ${origin}  ${dest} ($${fare.toFixed(1)})`
+            summary: `${formatRouteName(code)}: ${origin}  ${dest} ($${fare.toFixed(1)})`
           });
         }
       }
@@ -784,12 +814,12 @@
 
             results.push({
               key: `${r1}>${mid1Name}>${r2}`,
-              type: lang === "EN" ? "1 Transfer" : " 1 ",
+              type: lang === "EN" ? "1 Transfer" : " 1 ",
               dep: leg1Board,
               arr: arr2,
               totalMins: arr2 - startMin,
               totalFare: f1 + leg2Fare,
-              summary: `${formatRouteName(r1)} (${origin}  ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name}  ${dest}, $${leg2Fare.toFixed(1)})`
+              summary: `${formatRouteName(r1)} (${origin}  ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name}  ${dest}, $${leg2Fare.toFixed(1)})`
             });
           }
         }
@@ -849,15 +879,15 @@
 
                 results.push({
                   key: `${r1}>${mid1Name}>${r2}>${mid2Name}>${r3}`,
-                  type: lang === "EN" ? "2 Transfers" : " 2 ",
+                  type: lang === "EN" ? "2 Transfers" : " 2 ",
                   dep: leg1Board,
                   arr: arr3,
                   totalMins: arr3 - startMin,
                   totalFare: f1 + leg2Fare + leg3Fare,
                   summary:
-                    `${formatRouteName(r1)} (${origin}  ${mid1Name}, $${f1.toFixed(1)}) + ` +
-                    `${formatRouteName(r2)} (${mid1Name}  ${mid2Name}, $${leg2Fare.toFixed(1)}) + ` +
-                    `${formatRouteName(r3)} (${mid2Name}  ${dest}, $${leg3Fare.toFixed(1)})`
+                    `${formatRouteName(r1)} (${origin}  ${mid1Name}, $${f1.toFixed(1)}) + ` +
+                    `${formatRouteName(r2)} (${mid1Name}  ${mid2Name}, $${leg2Fare.toFixed(1)}) + ` +
+                    `${formatRouteName(r3)} (${mid2Name}  ${dest}, $${leg3Fare.toFixed(1)})`
                 });
               }
             }
@@ -883,8 +913,8 @@
 
       const out = document.getElementById("naviResults");
       out.innerHTML = uniqueResults.length
-        ? uniqueResults.map((item, idx) => `<div class="card"><strong>#${idx + 1} ${item.type} (${fmtMin(item.dep)}  ${fmtMin(item.arr)})</strong> � ${item.totalMins}m | $${item.totalFare.toFixed(1)}<div style="font-size:12px;margin-top:4px;">${item.summary}</div></div>`).join("")
-        : `<div class="card">${lang === "EN" ? "No travelling ways found between these two stops for this time." : ""}</div>`;
+        ? uniqueResults.map((item, idx) => `<div class="card"><strong>#${idx + 1} ${item.type} (${fmtMin(item.dep)}  ${fmtMin(item.arr)})</strong> � ${item.totalMins}m | $${item.totalFare.toFixed(1)}<div style="font-size:12px;margin-top:4px;">${item.summary}</div></div>`).join("")
+        : `<div class="card">${lang === "EN" ? "No travelling ways found between these two stops for this time." : ""}</div>`;
     }
 
 
@@ -905,6 +935,7 @@
 
     setInterval(() => {
       document.getElementById("clock").textContent = new Date().toTimeString().slice(0, 8);
+syncCurrentTimeInput();
     }, 1000);
     document.getElementById("clock").textContent = new Date().toTimeString().slice(0, 8);
 
