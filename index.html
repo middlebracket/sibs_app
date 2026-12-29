@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sunshine Islands Bus App</title>
+  <title>陽光群島巴士應用程式</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -13,7 +13,7 @@
       --text: #222222;
       --border: #dddddd;
     }
-    * { box-sizing: border-box; font-family: Helvetica, Arial, sans-serif; }
+    * { box-sizing: border-box; font-family: Helvetica, Arial, "PingFang HK", "Microsoft JhengHei", sans-serif; }
     body { margin: 0; background: #222222; padding: 0; }
     .app {
       width: 100%;
@@ -23,9 +23,38 @@
       background: var(--bg);
       overflow: hidden;
       box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      position: relative;
     }
-    header { background: var(--red); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
-    .nav-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 14px; }
+    header {
+      background: var(--red);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      gap: 10px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .settings-btn {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.45);
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .settings-btn:hover { background: rgba(255,255,255,0.28); }
+    .settings-panel {
+      display: none;
+      background: #ffffff;
+      border-bottom: 2px solid var(--red);
+      padding: 12px 16px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+    }
+    .settings-panel.open { display: block; }
+    .nav-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 14px; }
     .nav-btn { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-weight: bold; cursor: pointer; color: var(--text); }
     .nav-btn.active { border-color: var(--red); color: var(--red); }
     .page { display: none; padding: 0 14px 16px; }
@@ -45,6 +74,7 @@
     .stop-line { font-size: 13px; padding: 4px 0; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; }
     .map-box { overflow: auto; max-height: 82vh; background: #ffffff; padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
     .map-img { width: 100%; height: auto; display: block; border-radius: 4px; }
+    a { color: var(--red); word-break: break-all; }
 
     /* Checkbox Dropdown Menu */
     .chk-dd { position: relative; display: inline-block; }
@@ -73,29 +103,43 @@
   <div class="app">
     <header>
       <span id="clock">00:00:00</span>
-      <span id="appTitle">Sunshine Islands Bus App</span>
-      <button id="langBtn" onclick="toggleLang()" style="padding:3px 8px;font-weight:bold;cursor:pointer;">ZH</button>
+      <span id="appTitle">陽光群島巴士應用程式</span>
+      <div class="header-actions">
+        <button type="button" class="settings-btn" id="settingsBtn" onclick="toggleSettings(event)">⚙️ 設定</button>
+      </div>
     </header>
 
+    <div class="settings-panel" id="settingsPanel" onclick="event.stopPropagation()">
+      <div class="row" style="margin-bottom:0;">
+        <strong id="lblSettingsTitle">設定</strong>
+        <label for="langSelect" id="lblLangSelect">語言：</label>
+        <select id="langSelect" onchange="setLang(this.value)">
+          <option value="ZH" selected>中文 (ZH)</option>
+          <option value="EN">English (EN)</option>
+        </select>
+      </div>
+    </div>
+
     <div class="nav-grid">
-      <button class="nav-btn active" id="tabRoutesBtn" onclick="showPage('routes')">🚌 Routes</button>
-      <button class="nav-btn" id="tabNaviBtn" onclick="showPage('navi')">🧭 Navi</button>
-      <button class="nav-btn" id="tabMapBtn" onclick="showPage('map')">🗺� Map</button>
+      <button class="nav-btn active" id="tabRoutesBtn" onclick="showPage('routes')">🚌 路線</button>
+      <button class="nav-btn" id="tabNaviBtn" onclick="showPage('navi')">🧭 導航</button>
+      <button class="nav-btn" id="tabMapBtn" onclick="showPage('map')">🗺️ 地圖</button>
+      <button class="nav-btn" id="tabCreditsBtn" onclick="showPage('credits')">📜 鳴謝</button>
     </div>
 
     <!-- ROUTES PAGE -->
     <div id="page-routes" class="page active">
       <div class="card">
-        <div class="status-note" id="excelStatus">Loading Data Excel.xlsx...</div>
+        <div class="status-note" id="excelStatus">正在載入 Data Excel.xlsx...</div>
         <div class="row">
-          <input type="text" id="routeSearch" placeholder="Search route or stop..." oninput="renderRoutes()" />
+          <input type="text" id="routeSearch" placeholder="搜尋路線或車站..." oninput="renderRoutes()" />
         </div>
         <div class="row">
           <div class="chk-dd" id="condDdRoutes">
-            <button type="button" class="chk-dd-btn" id="condBtnRoutes" onclick="toggleCondMenu('routes', event)">Condition ▾</button>
+            <button type="button" class="chk-dd-btn" id="condBtnRoutes" onclick="toggleCondMenu('routes', event)">特別狀況 ▾</button>
             <div class="chk-dd-menu" id="condMenuRoutes"></div>
           </div>
-          <label><input type="checkbox" id="chkDeletedRoutes" onchange="renderRoutes()" /> <span id="lblDeleted1">Show Deleted Routes</span></label>
+          <label><input type="checkbox" id="chkDeletedRoutes" onchange="renderRoutes()" /> <span id="lblDeleted1">顯示已取消路線</span></label>
         </div>
       </div>
       <div id="routesList"></div>
@@ -104,35 +148,34 @@
     <!-- NAVI PAGE -->
     <div id="page-navi" class="page">
       <div class="card">
-        <div class="row"><label id="lblOrigin">Origin Stop (type first syllable)</label></div>
+        <div class="row"><label id="lblOrigin">起點站（輸入開頭字節／拼音）</label></div>
         <div class="row">
-          <input type="text" id="naviOriginInput" placeholder="Type syllable e.g. Cen / Tri / 中..." oninput="onOriginInput()" onfocus="onOriginFocus()" />
+          <input type="text" id="naviOriginInput" placeholder="輸入字節例如 Cen / Tri / 中..." oninput="onOriginInput()" onfocus="onOriginFocus()" />
         </div>
         <div id="originDropdown" class="dropdown-list" style="display:none;"></div>
 
-        <div class="row"><label id="lblDest">Destination Stop (type first syllable)</label></div>
+        <div class="row"><label id="lblDest">終點站（輸入開頭字節／拼音）</label></div>
         <div class="row">
-          <input type="text" id="naviDestInput" placeholder="Type syllable e.g. Cen / Tri / 中..." oninput="onDestInput()" onfocus="onDestFocus()" />
+          <input type="text" id="naviDestInput" placeholder="輸入字節例如 Cen / Tri / 中..." oninput="onDestInput()" onfocus="onDestFocus()" />
         </div>
         <div id="destDropdown" class="dropdown-list" style="display:none;"></div>
 
         <div class="row">
-          <label id="lblDep">Dep (HH:MM):</label>
+          <label id="lblDep">出發時間 (HH:MM):</label>
           <input type="text" id="naviDep" value="08:00" style="max-width:85px;" />
-          <label><input type="checkbox" id="chkDeletedNavi" onchange="runNavi()" /> <span id="lblDeleted2">Show Deleted Routes</span></label>
-          <label><input type="checkbox" id="chkCurrentTime" onchange="onCurrentTimeToggle()" /> <span id="lblCurrentTime">Current Time</span></label>
-
+          <label><input type="checkbox" id="chkDeletedNavi" /> <span id="lblDeleted2">顯示已取消路線</span></label>
+          <label><input type="checkbox" id="chkCurrentTime" onchange="onCurrentTimeToggle()" /> <span id="lblCurrentTime">現在時間</span></label>
         </div>
 
         <div class="row">
           <div class="chk-dd" id="condDdNavi">
-            <button type="button" class="chk-dd-btn" id="condBtnNavi" onclick="toggleCondMenu('navi', event)">Condition ▾</button>
+            <button type="button" class="chk-dd-btn" id="condBtnNavi" onclick="toggleCondMenu('navi', event)">特別狀況 ▾</button>
             <div class="chk-dd-menu" id="condMenuNavi"></div>
           </div>
-          <button class="primary-btn" onclick="runNavi()">� Find Routes</button>
-          <select id="naviSort" onchange="runNavi()">
-            <option value="time">⚡ Fastest</option>
-            <option value="fare">💰 Cheapest</option>
+          <button class="primary-btn" id="btnFindRoutes" onclick="runNavi()">🔍 搜尋路線</button>
+          <select id="naviSort">
+            <option value="time" id="optFastest">⚡ 最快</option>
+            <option value="fare" id="optCheapest">💰 最平</option>
           </select>
         </div>
       </div>
@@ -143,19 +186,32 @@
     <div id="page-map" class="page">
       <div class="card">
         <div class="row">
-          <label>Zoom: <input type="range" id="mapZoom" min="30" max="200" value="100" oninput="updateMapZoom()" /></label>
+          <label><span id="lblZoom">縮放：</span><input type="range" id="mapZoom" min="30" max="200" value="100" oninput="updateMapZoom()" /></label>
           <span id="mapZoomPct">100%</span>
-          <button type="button" onclick="toggleMapFullscreen()">⛶ Full Screen</button>
+          <button type="button" id="btnFullscreen" onclick="toggleMapFullscreen()">⛶ 全螢幕</button>
         </div>
         <div class="map-box" id="mapContainer">
           <img id="mapImg" class="map-img" src="map.png" onerror="this.src='map.jpg'" alt="Sunshine Islands Map" />
         </div>
       </div>
     </div>
+
+    <!-- CREDITS PAGE -->
+    <div id="page-credits" class="page">
+      <div class="card">
+        <h3 id="creditsTitle" style="margin-top:0;">鳴謝 / Credits</h3>
+        <p style="margin:6px 0;">
+          <strong id="creditsMapLabel">Map:</strong>
+          <a href="https://sites.google.com/view/sunshine-islands/street-map?authuser=0" target="_blank" rel="noopener noreferrer">
+            https://sites.google.com/view/sunshine-islands/street-map?authuser=0
+          </a>
+        </p>
+      </div>
+    </div>
   </div>
 
   <script>
-    let lang = "EN";
+    let lang = "ZH";
     const conditionOptions = ["Marathon", "Strong Wind", "Typhoon"];
     let selectedConditions = new Set();
 
@@ -252,7 +308,7 @@
     async function autoLoadExcelOnOpen() {
       const statusEl = document.getElementById("excelStatus");
       if (typeof XLSX === "undefined") {
-        statusEl.textContent = "Using built-in dataset (XLSX library unavailable).";
+        statusEl.textContent = lang === "ZH" ? "使用內建資料（未能載入 XLSX 函式庫）。" : "Using built-in dataset (XLSX library unavailable).";
         return;
       }
       const candidates = ["./Data Excel.xlsx", "Data Excel.xlsx", "./Data Excel_3.xlsx", "Data Excel_3.xlsx"];
@@ -309,16 +365,17 @@
             }
           }
 
-          statusEl.textContent = `Loaded: ${file.replace("./", "")} (${stopsData.length} stop rows)`;
+          statusEl.textContent = lang === "ZH"
+            ? `已載入：${file.replace("./", "")}（${stopsData.length} 條車站紀錄）`
+            : `Loaded: ${file.replace("./", "")} (${stopsData.length} stop rows)`;
           populateStops();
           renderRoutes();
-          runNavi();
           return;
         } catch (err) {
           // Try next candidate
         }
       }
-      statusEl.textContent = "Using built-in dataset (Excel file not found beside index.html).";
+      statusEl.textContent = lang === "ZH" ? "使用內建資料（找不到 Excel 檔案）。" : "Using built-in dataset (Excel file not found beside index.html).";
     }
 
     function formatRouteName(code) {
@@ -433,10 +490,10 @@
     function getCondButtonText() {
       const active = [...selectedConditions];
       if (!active.length) {
-        return lang === "EN" ? "Condition ▾" : "特別狀� ▾";
+        return lang === "EN" ? "Condition ▾" : "特別狀況 ▾";
       }
       if (active.length <= 2) return `${active.join(", ")} ▾`;
-      return `${active.length} selected ▾`;
+      return lang === "EN" ? `${active.length} selected ▾` : `已選 ${active.length} 項 ▾`;
     }
 
     function renderConditionMenus() {
@@ -465,15 +522,22 @@
       else selectedConditions.delete(opt);
       renderConditionMenus();
       renderRoutes();
-      runNavi();
     }
 
     function toggleCondMenu(target, event) {
       event.stopPropagation();
       const suffix = target === "routes" ? "Routes" : "Navi";
       const otherSuffix = target === "routes" ? "Navi" : "Routes";
+      document.getElementById("settingsPanel").classList.remove("open");
       document.getElementById("condMenu" + otherSuffix).classList.remove("open");
       document.getElementById("condMenu" + suffix).classList.toggle("open");
+    }
+
+    function toggleSettings(event) {
+      event.stopPropagation();
+      document.getElementById("condMenuRoutes").classList.remove("open");
+      document.getElementById("condMenuNavi").classList.remove("open");
+      document.getElementById("settingsPanel").classList.toggle("open");
     }
 
     function isNormalOrNightRoute(routeCode, cond) {
@@ -485,7 +549,7 @@
       const cLow = String(cond || "").trim().toLowerCase();
       const condTokens = cLow.split(/[,/+\n]/).map(t => t.trim()).filter(Boolean);
       const hasSpecialTag = condTokens.some(
-        t => !["", "-", "nan", "none", "normal", "night", "regular", "deleted", "已�消"].includes(t)
+        t => !["", "-", "nan", "none", "normal", "night", "regular", "deleted", "已取消"].includes(t)
       );
       const matchesThisCond = condTokens.some(t => t.includes(condName.toLowerCase()));
 
@@ -525,7 +589,7 @@
 
     function matchesCondition(routeCode, cond) {
       if (!selectedConditions.size) {
-        return isNormalOrNightRoute(routeCode, cond);
+        return isNormalOrNightRoute(routeCode, cond) || isDeleted(cond);
       }
       return [...selectedConditions].some(condName =>
         evaluateSingleCondition(routeCode, cond, condName)
@@ -538,12 +602,12 @@
 
     function isDeleted(cond) {
       const s = String(cond || "").toLowerCase();
-      return s.includes("deleted") || s.includes("已�消");
+      return s.includes("deleted") || s.includes("已取消");
     }
 
     function isInterchangeStop(stopLabel, zone) {
       const s = String(stopLabel || "").toLowerCase();
-      if (zone === "z7") return s.includes("z7") || s.includes("western harbour") || s.includes("西�海底隧�");
+      if (zone === "z7") return s.includes("z7") || s.includes("western harbour") || s.includes("西區海底隧道");
       if (zone === "northern") return s.includes("northern") || s.includes("北環");
       return false;
     }
@@ -569,6 +633,7 @@
       const total = ((Math.round(mins) % 1440) + 1440) % 1440;
       return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
     }
+
     function syncCurrentTimeInput() {
       const chk = document.getElementById("chkCurrentTime");
       const depInput = document.getElementById("naviDep");
@@ -577,10 +642,8 @@
       if (chk.checked) {
         const now = new Date();
         const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-        const changed = depInput.value !== hhmm;
         depInput.value = hhmm;
         depInput.disabled = true;
-        if (changed) runNavi();
       } else {
         depInput.disabled = false;
       }
@@ -588,43 +651,66 @@
 
     function onCurrentTimeToggle() {
       syncCurrentTimeInput();
-      if (document.getElementById("chkCurrentTime").checked) {
-        runNavi();
-      }
     }
 
-    function toggleLang() {
-      lang = lang === "EN" ? "ZH" : "EN";
-      document.getElementById("langBtn").textContent = lang === "EN" ? "ZH" : "EN";
-      document.getElementById("appTitle").textContent = lang === "EN" ? "Sunshine Islands Bus App" : "陽光群島巴士應用程�";
-      document.getElementById("tabRoutesBtn").textContent = lang === "EN" ? "🚌 Routes" : "🚌 路線";
-      document.getElementById("tabNaviBtn").textContent = lang === "EN" ? "🧭 Navi" : "🧭 導航";
-      document.getElementById("tabMapBtn").textContent = lang === "EN" ? "🗺� Map" : "🗺� 地圖";
-      document.getElementById("lblDeleted1").textContent = lang === "EN" ? "Show Deleted Routes" : "顯示已�消路線";
-      document.getElementById("lblDeleted2").textContent = lang === "EN" ? "Show Deleted Routes" : "顯示已�消路線";
+    function applyLanguageTexts() {
+      const isEn = lang === "EN";
+      document.documentElement.lang = isEn ? "en" : "zh-Hant";
+      document.title = isEn ? "Sunshine Islands Bus App" : "陽光群島巴士應用程式";
+      document.getElementById("appTitle").textContent = isEn ? "Sunshine Islands Bus App" : "陽光群島巴士應用程式";
+      document.getElementById("settingsBtn").textContent = isEn ? "⚙️ Settings" : "⚙️ 設定";
+      document.getElementById("lblSettingsTitle").textContent = isEn ? "Settings" : "設定";
+      document.getElementById("lblLangSelect").textContent = isEn ? "Language:" : "語言：";
+      document.getElementById("langSelect").value = lang;
 
-      document.getElementById("lblCurrentTime").textContent = lang === "EN" ? "Current Time" : "";
+      document.getElementById("tabRoutesBtn").textContent = isEn ? "🚌 Routes" : "🚌 路線";
+      document.getElementById("tabNaviBtn").textContent = isEn ? "🧭 Navi" : "🧭 導航";
+      document.getElementById("tabMapBtn").textContent = isEn ? "🗺️ Map" : "🗺️ 地圖";
+      document.getElementById("tabCreditsBtn").textContent = isEn ? "📜 Credits" : "📜 鳴謝";
 
-      document.getElementById("lblOrigin").textContent = lang === "EN" ? "Origin Stop (type first syllable)" : "起點站（輸入開頭字節�拼音）";
-      document.getElementById("lblDest").textContent = lang === "EN" ? "Destination Stop (type first syllable)" : "終點站（輸入開頭字節�拼音）";
+      document.getElementById("routeSearch").placeholder = isEn ? "Search route or stop..." : "搜尋路線或車站...";
+      document.getElementById("lblDeleted1").textContent = isEn ? "Show Deleted Routes" : "顯示已取消路線";
+      document.getElementById("lblDeleted2").textContent = isEn ? "Show Deleted Routes" : "顯示已取消路線";
+      document.getElementById("lblCurrentTime").textContent = isEn ? "Current Time" : "現在時間";
+
+      document.getElementById("lblOrigin").textContent = isEn ? "Origin Stop (type first syllable)" : "起點站（輸入開頭字節／拼音）";
+      document.getElementById("lblDest").textContent = isEn ? "Destination Stop (type first syllable)" : "終點站（輸入開頭字節／拼音）";
+      document.getElementById("naviOriginInput").placeholder = isEn ? "Type syllable e.g. Cen / Tri / 中..." : "輸入字節例如 Cen / Tri / 中...";
+      document.getElementById("naviDestInput").placeholder = isEn ? "Type syllable e.g. Cen / Tri / 中..." : "輸入字節例如 Cen / Tri / 中...";
+      document.getElementById("lblDep").textContent = isEn ? "Dep (HH:MM):" : "出發時間 (HH:MM):";
+      document.getElementById("btnFindRoutes").textContent = isEn ? "🔍 Find Routes" : "🔍 搜尋路線";
+      document.getElementById("optFastest").textContent = isEn ? "⚡ Fastest" : "⚡ 最快";
+      document.getElementById("optCheapest").textContent = isEn ? "💰 Cheapest" : "💰 最平";
+
+      document.getElementById("lblZoom").textContent = isEn ? "Zoom: " : "縮放：";
+      document.getElementById("btnFullscreen").textContent = isEn ? "⛶ Full Screen" : "⛶ 全螢幕";
+      document.getElementById("creditsTitle").textContent = isEn ? "Credits" : "鳴謝";
+      document.getElementById("creditsMapLabel").textContent = isEn ? "Map:" : "地圖：";
+
       renderConditionMenus();
       populateStops();
       renderRoutes();
-      runNavi();
+    }
+
+    function setLang(nextLang) {
+      lang = nextLang === "EN" ? "EN" : "ZH";
+      applyLanguageTexts();
     }
 
     function showPage(name) {
-      ["routes", "navi", "map"].forEach(p => {
+      ["routes", "navi", "map", "credits"].forEach(p => {
         document.getElementById("page-" + p).classList.toggle("active", p === name);
       });
       document.getElementById("tabRoutesBtn").classList.toggle("active", name === "routes");
       document.getElementById("tabNaviBtn").classList.toggle("active", name === "navi");
       document.getElementById("tabMapBtn").classList.toggle("active", name === "map");
+      document.getElementById("tabCreditsBtn").classList.toggle("active", name === "credits");
     }
 
     function renderRoutes() {
       const q = document.getElementById("routeSearch").value.trim().toLowerCase();
       const showDel = document.getElementById("chkDeletedRoutes").checked;
+      const noSpecialCond = selectedConditions.size === 0;
 
       const byRoute = {};
       for (const row of stopsData) {
@@ -640,7 +726,7 @@
         rows.sort((a, b) => a.stop_order - b.stop_order);
         const code = rows[0].route_code;
         const cond = rows[0].condition || "Normal";
-        if (!showDel && isDeleted(cond)) continue;
+        if (!noSpecialCond && !showDel && isDeleted(cond)) continue;
         if (!matchesCondition(code, cond)) continue;
 
         const dispCode = formatRouteName(code);
@@ -679,7 +765,6 @@
         div.onclick = () => {
           document.getElementById(inputId).value = name;
           dd.style.display = "none";
-          runNavi();
         };
         dd.appendChild(div);
       }
@@ -710,6 +795,9 @@
       if (!e.target.closest(".chk-dd")) {
         document.querySelectorAll(".chk-dd-menu").forEach(m => m.classList.remove("open"));
       }
+      if (!e.target.closest("#settingsPanel") && !e.target.closest("#settingsBtn")) {
+        document.getElementById("settingsPanel").classList.remove("open");
+      }
     });
 
     function getNextArrival(code, offset, earliestMin) {
@@ -722,7 +810,7 @@
       return null;
     }
 
-        function runNavi() {
+    function runNavi() {
       const origin = document.getElementById("naviOriginInput").value.trim();
       const dest = document.getElementById("naviDestInput").value.trim();
       if (!origin || !dest || origin === dest) {
@@ -732,12 +820,12 @@
 
       const startMin = parseHHMM(document.getElementById("naviDep").value);
       const showDel = document.getElementById("chkDeletedNavi").checked;
+      const noSpecialCond = selectedConditions.size === 0;
       const sortMode = document.getElementById("naviSort").value;
 
-      // 1. Group & sort valid routes once
       const byRoute = {};
       for (const r of stopsData) {
-        if (!showDel && isDeleted(r.condition)) continue;
+        if (!noSpecialCond && !showDel && isDeleted(r.condition)) continue;
         if (!matchesCondition(r.route_code, r.condition)) continue;
         byRoute[r.route_code] = byRoute[r.route_code] || [];
         byRoute[r.route_code].push(r);
@@ -746,7 +834,6 @@
         rows.sort((a, b) => a.stop_order - b.stop_order);
       }
 
-      // 2. Build fast stop lookup: stopLabel -> [{ route, stop }]
       const stopIndex = new Map();
       for (const [code, rows] of Object.entries(byRoute)) {
         for (const s of rows) {
@@ -760,7 +847,6 @@
       const destRouteSet = new Set(destEntries.map(e => e.route));
       const results = [];
 
-      // --- 0 TRANSFERS (Direct) ---
       for (const [code, rows] of Object.entries(byRoute)) {
         const o = rows.find(x => stopName(x) === origin);
         const d = rows.find(x => stopName(x) === dest);
@@ -771,21 +857,19 @@
           const fare = Number(o.boarding_fare || 0);
           results.push({
             key: `${code}`,
-            type: lang === "EN" ? "Direct" : "",
+            type: lang === "EN" ? "Direct" : "直達",
             dep: boardArr,
             arr: boardArr + ride,
             totalMins: (boardArr + ride) - startMin,
             totalFare: fare,
-            summary: `${formatRouteName(code)}: ${origin}  ${dest} ($${fare.toFixed(1)})`
+            summary: `${formatRouteName(code)}: ${origin} ➔ ${dest} ($${fare.toFixed(1)})`
           });
         }
       }
 
-      // --- 1 TRANSFER (r1 -> mid1 -> r2) ---
       for (const [r1, rows1] of Object.entries(byRoute)) {
         const o = rows1.find(x => stopName(x) === origin);
         if (!o) continue;
-
         const leg1Board = getNextArrival(r1, o.offset || 0, startMin);
         if (leg1Board === null) continue;
 
@@ -793,7 +877,6 @@
           if (mid1.stop_order <= o.stop_order) continue;
           const mid1Name = stopName(mid1);
           if (mid1Name === dest || mid1Name === origin) continue;
-
           const arr1 = leg1Board + Math.max(0, (mid1.offset || 0) - (o.offset || 0));
           const connecting1 = stopIndex.get(mid1Name) || [];
 
@@ -814,22 +897,20 @@
 
             results.push({
               key: `${r1}>${mid1Name}>${r2}`,
-              type: lang === "EN" ? "1 Transfer" : " 1 ",
+              type: lang === "EN" ? "1 Transfer" : "轉乘 1 次",
               dep: leg1Board,
               arr: arr2,
               totalMins: arr2 - startMin,
               totalFare: f1 + leg2Fare,
-              summary: `${formatRouteName(r1)} (${origin}  ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name}  ${dest}, $${leg2Fare.toFixed(1)})`
+              summary: `${formatRouteName(r1)} (${origin} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name} ➔ ${dest}, $${leg2Fare.toFixed(1)})`
             });
           }
         }
       }
 
-      // --- 2 TRANSFERS (r1 -> mid1 -> r2 -> mid2 -> r3) ---
       for (const [r1, rows1] of Object.entries(byRoute)) {
         const o = rows1.find(x => stopName(x) === origin);
         if (!o) continue;
-
         const leg1Board = getNextArrival(r1, o.offset || 0, startMin);
         if (leg1Board === null) continue;
 
@@ -837,14 +918,12 @@
           if (mid1.stop_order <= o.stop_order) continue;
           const mid1Name = stopName(mid1);
           if (mid1Name === dest || mid1Name === origin) continue;
-
           const arr1 = leg1Board + Math.max(0, (mid1.offset || 0) - (o.offset || 0));
           const connecting1 = stopIndex.get(mid1Name) || [];
 
           for (const { route: r2, stop: mid1BoardStop } of connecting1) {
             if (r2 === r1) continue;
             const rows2 = byRoute[r2];
-
             const leg2Board = getNextArrival(r2, mid1BoardStop.offset || 0, arr1 + 3);
             if (leg2Board === null) continue;
 
@@ -852,7 +931,6 @@
               if (mid2.stop_order <= mid1BoardStop.stop_order) continue;
               const mid2Name = stopName(mid2);
               if (mid2Name === dest || mid2Name === origin || mid2Name === mid1Name) continue;
-
               const arr2 = leg2Board + Math.max(0, (mid2.offset || 0) - (mid1BoardStop.offset || 0));
               const connecting2 = stopIndex.get(mid2Name) || [];
 
@@ -866,28 +944,26 @@
                 if (leg3Board === null) continue;
 
                 const arr3 = leg3Board + Math.max(0, (d.offset || 0) - (mid2BoardStop.offset || 0));
-
                 const f1 = Number(o.boarding_fare || 0);
                 const f2 = Number(mid1BoardStop.boarding_fare || 0);
                 const f3 = Number(mid2BoardStop.boarding_fare || 0);
 
                 const disc1 = getInterchangeFee(r1, r2, mid1Name);
                 const leg2Fare = disc1 !== null ? Math.max(0, disc1) : f2;
-
                 const disc2 = getInterchangeFee(r2, r3, mid2Name);
                 const leg3Fare = disc2 !== null ? Math.max(0, disc2) : f3;
 
                 results.push({
                   key: `${r1}>${mid1Name}>${r2}>${mid2Name}>${r3}`,
-                  type: lang === "EN" ? "2 Transfers" : " 2 ",
+                  type: lang === "EN" ? "2 Transfers" : "轉乘 2 次",
                   dep: leg1Board,
                   arr: arr3,
                   totalMins: arr3 - startMin,
                   totalFare: f1 + leg2Fare + leg3Fare,
                   summary:
-                    `${formatRouteName(r1)} (${origin}  ${mid1Name}, $${f1.toFixed(1)}) + ` +
-                    `${formatRouteName(r2)} (${mid1Name}  ${mid2Name}, $${leg2Fare.toFixed(1)}) + ` +
-                    `${formatRouteName(r3)} (${mid2Name}  ${dest}, $${leg3Fare.toFixed(1)})`
+                    `${formatRouteName(r1)} (${origin} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ` +
+                    `${formatRouteName(r2)} (${mid1Name} ➔ ${mid2Name}, $${leg2Fare.toFixed(1)}) + ` +
+                    `${formatRouteName(r3)} (${mid2Name} ➔ ${dest}, $${leg3Fare.toFixed(1)})`
                 });
               }
             }
@@ -895,7 +971,6 @@
         }
       }
 
-      // 3. Sort & deduplicate identical route combinations
       results.sort((a, b) =>
         sortMode === "fare"
           ? (a.totalFare - b.totalFare || a.totalMins - b.totalMins)
@@ -913,10 +988,9 @@
 
       const out = document.getElementById("naviResults");
       out.innerHTML = uniqueResults.length
-        ? uniqueResults.map((item, idx) => `<div class="card"><strong>#${idx + 1} ${item.type} (${fmtMin(item.dep)}  ${fmtMin(item.arr)})</strong> � ${item.totalMins}m | $${item.totalFare.toFixed(1)}<div style="font-size:12px;margin-top:4px;">${item.summary}</div></div>`).join("")
-        : `<div class="card">${lang === "EN" ? "No travelling ways found between these two stops for this time." : ""}</div>`;
+        ? uniqueResults.map((item, idx) => `<div class="card"><strong>#${idx + 1} ${item.type} (${fmtMin(item.dep)} ➔ ${fmtMin(item.arr)})</strong> — ${item.totalMins}m | $${item.totalFare.toFixed(1)}<div style="font-size:12px;margin-top:4px;">${item.summary}</div></div>`).join("")
+        : `<div class="card">${lang === "EN" ? "No travelling ways found between these two stops for this time." : "此時間沒有找到連接這兩個車站的路線。"}</div>`;
     }
-
 
     function updateMapZoom() {
       const pct = document.getElementById("mapZoom").value;
@@ -935,13 +1009,11 @@
 
     setInterval(() => {
       document.getElementById("clock").textContent = new Date().toTimeString().slice(0, 8);
-syncCurrentTimeInput();
+      syncCurrentTimeInput();
     }, 1000);
     document.getElementById("clock").textContent = new Date().toTimeString().slice(0, 8);
 
-    renderConditionMenus();
-    populateStops();
-    renderRoutes();
+    applyLanguageTexts();
     autoLoadExcelOnOpen();
   </script>
 </body>
