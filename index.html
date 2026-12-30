@@ -829,6 +829,19 @@ document.getElementById("lblMaxEarly").textContent = isEn ? "Max early (mins):" 
       runNavi();
     }
 
+    function isDeleted(cond) {
+      const c = String(cond || "").trim().toLowerCase();
+      return c === "deleted" || c.includes("delete");
+    }
+
+    function isSameRouteGroup(rA, rB) {
+      const a = String(rA || "").trim().toUpperCase();
+      const b = String(rB || "").trim().toUpperCase();
+      if (!a || !b) return false;
+      if (a === b) return true;
+      return formatRouteName(a) === formatRouteName(b);
+    }
+
  
 function runNavi() {
   updateNaviSettings();
@@ -965,7 +978,7 @@ const maxEarly = earlyLeave
         const leg1Ride = Math.max(0, (mid1.offset || 0) - (o.offset || 0));
 
         for (const { key: k2, route: r2, stop: mid1BoardStop } of (stopIndex.get(mid1Name) || [])) {
-          if (k2 === k1) continue;
+          if (k2 === k1 || isSameRouteGroup(k1.split("|")[0], k2.split("|")[0])) continue;
           const rows2 = byRoute[k2];
           const leg2Fare = getInterchangeFare(r1, r2, mid1Name, f1, mid1BoardStop.boarding_fare);
 
@@ -976,7 +989,7 @@ const maxEarly = earlyLeave
             const leg2Ride = Math.max(0, (mid2.offset || 0) - (mid1BoardStop.offset || 0));
 
             for (const { key: k3, route: r3, stop: mid2BoardStop } of (stopIndex.get(mid2Name) || [])) {
-              if (k3 === k2 || k3 === k1 || !destKeySet.has(k3)) continue;
+              if (k3 === k2 || k3 === k1 || isSameRouteGroup(k2.split("|")[0], k3.split("|")[0]) || isSameRouteGroup(k1.split("|")[0], k3.split("|")[0])) continue;
               const d = byRoute[k3].find(x => stopName(x) === dest && x.stop_order > mid2BoardStop.stop_order);
               if (!d) continue;
               const leg3Ride = Math.max(0, (d.offset || 0) - (mid2BoardStop.offset || 0));
