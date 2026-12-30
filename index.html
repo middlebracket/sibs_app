@@ -76,7 +76,6 @@
     .map-img { width: 100%; height: auto; display: block; border-radius: 4px; }
     a { color: var(--red); word-break: break-all; }
 
-    /* Checkbox Dropdown Menu */
     .chk-dd { position: relative; display: inline-block; }
     .chk-dd-btn { background: #fff; border: 1px solid #bbb; border-radius: 5px; padding: 6px 10px; font-size: 13px; font-weight: bold; cursor: pointer; color: var(--text); }
     .chk-dd-menu {
@@ -215,68 +214,13 @@
     const conditionOptions = ["Marathon", "Strong Wind", "Typhoon"];
     let selectedConditions = new Set();
 
-    let stopsData = [
-      { route_code: "148E", stop_order: 1, stop_english_name: "Triple Tower", stop_chinese_name: "三塔", boarding_fare: 12.1, offset: 0, condition: "Normal" },
-      { route_code: "148E", stop_order: 2, stop_english_name: "Central Bridge", stop_chinese_name: "中環橋", boarding_fare: 12.1, offset: 8, condition: "Normal" },
-      { route_code: "148E", stop_order: 3, stop_english_name: "Northern Interchange", stop_chinese_name: "北環轉車站", boarding_fare: 12.1, offset: 14, condition: "Normal" },
-      { route_code: "148E", stop_order: 1, stop_english_name: "Triple Tower", stop_chinese_name: "三塔", boarding_fare: 12.1, offset: 0, condition: "Strong Wind" },
-      { route_code: "148E", stop_order: 2, stop_english_name: "Central Bridge", stop_chinese_name: "中環橋", boarding_fare: 12.1, offset: 8, condition: "Strong Wind" },
-      { route_code: "S148E", stop_order: 1, stop_english_name: "Central Bridge", stop_chinese_name: "中環橋", boarding_fare: 10.0, offset: 0, condition: "Strong Wind" },
-      { route_code: "S148E", stop_order: 2, stop_english_name: "Northern Interchange", stop_chinese_name: "北環轉車站", boarding_fare: 10.0, offset: 9, condition: "Strong Wind" },
-      { route_code: "N961", stop_order: 1, stop_english_name: "Northern Interchange", stop_chinese_name: "北環轉車站", boarding_fare: 14.0, offset: 0, condition: "" },
-      { route_code: "N961", stop_order: 2, stop_english_name: "Rainbow", stop_chinese_name: "彩虹", boarding_fare: 14.0, offset: 11, condition: "" },
-      { route_code: "261X", stop_order: 1, stop_english_name: "Triple Tower", stop_chinese_name: "三塔", boarding_fare: 8.0, offset: 0, condition: "Deleted" },
-      { route_code: "261X", stop_order: 2, stop_english_name: "Rainbow", stop_chinese_name: "彩虹", boarding_fare: 8.0, offset: 15, condition: "Deleted" }
-    ];
-
-    let timetableData = [
-      { route_code: "370W, Y370", departure_time: "06:10:00", interval: "13" },
-      { route_code: "370W, Y370", departure_time: "15:00:00", interval: "10+12" },
-      { route_code: "370W, Y370", departure_time: "22:20, 22:21", interval: "12, 13" },
-      { route_code: "42AS", departure_time: "07:00:00", interval: "6, 10" },
-      { route_code: "73SS", departure_time: "14:30:00", interval: "5+7" }
-    ];
-
-    let interchangeRules = [
-      { zone: "z7", from: "148", to: "180", fee: 4.0 },
-      { zone: "northern", from: "148", to: "270", fee: 3.5 }
-    ];
-
+    let stopsData = [];
+    let timetableData = [];
+    let interchangeRules = [];
     let conditionRules = {
-      "Marathon": [
-        { routes: "370AE", act: "Change", changedTo: ["370AEM"] },
-        { routes: "370, 370B", act: "Change", changedTo: ["Y370"] },
-        { routes: "25S", act: "Change", changedTo: ["25YS"] },
-        { routes: "140", act: "Change", changedTo: ["240A"] },
-        { routes: "141P", act: "Cancel", changedTo: [] },
-        { routes: "142", act: "Change", changedTo: ["242A"] },
-        { routes: "148", act: "Change", changedTo: ["248A"] },
-        { routes: "171", act: "Change", changedTo: ["471"] },
-        { routes: "246X", act: "Cancel", changedTo: [] },
-        { routes: "473", act: "Change", changedTo: ["473A"] },
-        { routes: "N146", act: "Change", changedTo: ["N246A"] },
-        { routes: "N171W", act: "Change", changedTo: ["N171WM"] },
-        { routes: "N171E", act: "Change", changedTo: ["N171EM"] },
-        { routes: "Other routes", act: "Normal", changedTo: [] }
-      ],
-      "Strong Wind": [
-        { routes: "25", act: "Change", changedTo: ["25Y"] },
-        { routes: "25R", act: "Change", changedTo: ["25R", "S25R"] },
-        { routes: "141P", act: "Change", changedTo: ["141P", "S141P"] },
-        { routes: "148", act: "Change", changedTo: ["148", "S148"] },
-        { routes: "360", act: "Change", changedTo: ["360"] },
-        { routes: "370B", act: "Change", changedTo: ["Y370"] },
-        { routes: "370A", act: "Cancel", changedTo: [] },
-        { routes: "370", act: "Change", changedTo: ["370"] },
-        { routes: "Other routes", act: "Normal", changedTo: [] }
-      ],
-      "Typhoon": [
-        { routes: "21", act: "Change", changedTo: ["Y21"] },
-        { routes: "42", act: "Change", changedTo: ["Y42"] },
-        { routes: "74A", act: "Change", changedTo: ["Y74"] },
-        { routes: "370", act: "Change", changedTo: ["Y370"] },
-        { routes: "Other routes", act: "Cancel", changedTo: [] }
-      ]
+      "Marathon": [],
+      "Strong Wind": [],
+      "Typhoon": []
     };
 
     function splitTokens(val) {
@@ -308,10 +252,10 @@
     async function autoLoadExcelOnOpen() {
       const statusEl = document.getElementById("excelStatus");
       if (typeof XLSX === "undefined") {
-        statusEl.textContent = lang === "ZH" ? "使用內建資料（未能載入 XLSX 函式庫）。" : "Using built-in dataset (XLSX library unavailable).";
+        statusEl.textContent = lang === "ZH" ? "未能載入 XLSX 函式庫。" : "XLSX library unavailable.";
         return;
       }
-      const candidates = ["./Data Excel.xlsx", "Data Excel.xlsx", "./Data Excel_3.xlsx", "Data Excel_3.xlsx"];
+      const candidates = ["./Data Excel.xlsx", "Data Excel.xlsx"];
       for (const file of candidates) {
         try {
           const resp = await fetch(encodeURI(file) + "?t=" + Date.now());
@@ -348,12 +292,22 @@
           const newRules = [];
           if (wb.Sheets["Z7_interchange_discount"]) {
             for (const r of XLSX.utils.sheet_to_json(wb.Sheets["Z7_interchange_discount"], { defval: "" })) {
-              newRules.push({ zone: "z7", from: String(r.From_route ?? ""), to: String(r.To_route ?? ""), fee: Number(r.Fee ?? 0) });
+              newRules.push({
+                zone: "z7",
+                fromTokens: splitTokens(r.From_route ?? ""),
+                toTokens: splitTokens(r.To_route ?? ""),
+                feeRaw: String(r.Fee ?? "").trim()
+              });
             }
           }
           if (wb.Sheets["Northern_Interchange_discount"]) {
             for (const r of XLSX.utils.sheet_to_json(wb.Sheets["Northern_Interchange_discount"], { defval: "" })) {
-              newRules.push({ zone: "northern", from: String(r.From_route ?? ""), to: String(r.To_route ?? ""), fee: Number(r.Fee ?? 0) });
+              newRules.push({
+                zone: "northern",
+                fromTokens: splitTokens(r.From_route ?? ""),
+                toTokens: splitTokens(r.To_route ?? ""),
+                feeRaw: String(r.Fee ?? "").trim()
+              });
             }
           }
           if (newRules.length) interchangeRules = newRules;
@@ -375,35 +329,25 @@
           // Try next candidate
         }
       }
-      statusEl.textContent = lang === "ZH" ? "使用內建資料（找不到 Excel 檔案）。" : "Using built-in dataset (Excel file not found beside index.html).";
+      statusEl.textContent = lang === "ZH" ? "找不到 Data Excel.xlsx。" : "Data Excel.xlsx not found beside index.html.";
     }
 
     function formatRouteName(code) {
       let s = String(code || "").trim().toUpperCase();
       if (!s) return s;
-
       if (s.endsWith("M") && s.length >= 2) {
         let body = s.slice(0, -1).replace(/\d/, "2");
-        while (body.length >= 2 && ["E", "W", "N", "S"].includes(body.slice(-1))) {
-          body = body.slice(0, -1);
-        }
-        if (body.length >= 2 && body.slice(-1) === "A" && /\d/.test(body.slice(-2, -1))) {
-          return body;
-        }
-        while (body.length >= 2 && ["A", "E", "W", "N", "S"].includes(body.slice(-1))) {
-          body = body.slice(0, -1);
-        }
+        while (body.length >= 2 && ["E", "W", "N", "S"].includes(body.slice(-1))) body = body.slice(0, -1);
+        if (body.length >= 2 && body.slice(-1) === "A" && /\d/.test(body.slice(-2, -1))) return body;
+        while (body.length >= 2 && ["A", "E", "W", "N", "S"].includes(body.slice(-1))) body = body.slice(0, -1);
         return body;
       }
-
       const last = s.slice(-1);
       if (/\d/.test(last) && s.length >= 2) {
         if (/\d/.test(s.slice(-2, -1))) return s;
         if (["A", "E", "W", "N", "S"].includes(s.slice(-2, -1))) return s.slice(0, -2);
       }
-      if (["A", "E", "W", "N", "S"].includes(last) && s.length >= 2) {
-        return s.slice(0, -1);
-      }
+      if (["A", "E", "W", "N", "S"].includes(last) && s.length >= 2) return s.slice(0, -1);
       return s;
     }
 
@@ -422,9 +366,7 @@
     function expandTimetableSlot(starts, intervalStr, nextStartMin) {
       if (!starts.length) return [];
       const iv = String(intervalStr || "").trim();
-      if (!iv || ["-", "nan", "none"].includes(iv.toLowerCase())) {
-        return [...starts];
-      }
+      if (!iv || ["-", "nan", "none"].includes(iv.toLowerCase())) return [...starts];
 
       if (iv.includes("+")) {
         const branches = iv.split("+").map(b => parseInt(b.trim(), 10)).filter(n => !Number.isNaN(n));
@@ -433,9 +375,7 @@
           for (const step of branches) {
             if (step > 0) {
               for (let c = sMin; c < nextStartMin; c += step) out.push(c);
-            } else {
-              out.push(sMin);
-            }
+            } else out.push(sMin);
           }
         }
         return out;
@@ -446,8 +386,7 @@
         if (!steps.length) return [...starts];
         const out = [];
         for (const sMin of starts) {
-          let curr = sMin;
-          let idx = 0;
+          let curr = sMin, idx = 0;
           out.push(curr);
           while (true) {
             const nxt = curr + steps[idx % steps.length];
@@ -474,6 +413,8 @@
       const matched = rows.filter(r =>
         String(r.route_code || "").split(",").map(c => c.trim().toUpperCase()).includes(target)
       );
+      if (!matched.length) return null; // null = no timetable entry for this route
+
       const slots = matched
         .map(r => ({ starts: parseDepTimes(r.departure_time), iv: r.interval }))
         .filter(s => s.starts.length > 0)
@@ -487,11 +428,30 @@
       return [...new Set(all)].sort((a, b) => a - b);
     }
 
+    function getNextArrival(code, offset, earliestMin) {
+      const deps = getRouteDepartures(code);
+      if (deps === null) return earliestMin; // fallback only when route has no timetable row
+      if (!deps.length) return null;
+      for (const d of deps) {
+        const arr = d + (offset || 0);
+        if (arr >= earliestMin) return arr;
+      }
+      return null;
+    }
+
+    function isNightRoute(cond) {
+      return String(cond || "").toLowerCase().includes("night");
+    }
+
+    function isNightAllowedAtTime(cond, startMin) {
+      if (!isNightRoute(cond)) return true;
+      // Allow night routes between 23:00 and 05:59
+      return startMin >= 23 * 60 || startMin < 6 * 60;
+    }
+
     function getCondButtonText() {
       const active = [...selectedConditions];
-      if (!active.length) {
-        return lang === "EN" ? "Condition ▾" : "特別狀況 ▾";
-      }
+      if (!active.length) return lang === "EN" ? "Condition ▾" : "特別狀況 ▾";
       if (active.length <= 2) return `${active.join(", ")} ▾`;
       return lang === "EN" ? `${active.length} selected ▾` : `已選 ${active.length} 項 ▾`;
     }
@@ -540,7 +500,7 @@
       document.getElementById("settingsPanel").classList.toggle("open");
     }
 
-    function isNormalOrNightRoute(routeCode, cond) {
+    function isNormalOrNightRoute(cond) {
       const cLow = String(cond || "").trim().toLowerCase();
       return ["", "-", "nan", "none", "normal", "night", "regular"].includes(cLow);
     }
@@ -554,8 +514,7 @@
       const matchesThisCond = condTokens.some(t => t.includes(condName.toLowerCase()));
 
       const rules = conditionRules[condName] || [];
-      let otherAct = null;
-      let matchedAct = null;
+      let otherAct = null, matchedAct = null;
       const allChangedTargets = [];
 
       for (const r of rules) {
@@ -566,34 +525,21 @@
         }
         (r.changedTo || []).forEach(t => allChangedTargets.push(t.toUpperCase()));
         for (const tok of splitTokens(r.routes)) {
-          if (routeMatchesToken(routeCode, tok)) {
-            matchedAct = act;
-          }
+          if (routeMatchesToken(routeCode, tok)) matchedAct = act;
         }
       }
 
-      if (matchedAct === "cancel" || matchedAct === "change") {
-        return false;
-      }
-
+      if (matchedAct === "cancel" || matchedAct === "change") return false;
       if (allChangedTargets.some(tgt => routeMatchesToken(routeCode, tgt))) {
-        return matchesThisCond || (otherAct !== "cancel" && isNormalOrNightRoute(routeCode, cond));
+        return matchesThisCond || (otherAct !== "cancel" && isNormalOrNightRoute(cond));
       }
-
-      if (otherAct === "cancel") {
-        return false;
-      }
-
-      return hasSpecialTag ? matchesThisCond : isNormalOrNightRoute(routeCode, cond);
+      if (otherAct === "cancel") return false;
+      return hasSpecialTag ? matchesThisCond : isNormalOrNightRoute(cond);
     }
 
     function matchesCondition(routeCode, cond) {
-      if (!selectedConditions.size) {
-        return isNormalOrNightRoute(routeCode, cond) || isDeleted(cond);
-      }
-      return [...selectedConditions].some(condName =>
-        evaluateSingleCondition(routeCode, cond, condName)
-      );
+      if (!selectedConditions.size) return isNormalOrNightRoute(cond) || isDeleted(cond);
+      return [...selectedConditions].some(condName => evaluateSingleCondition(routeCode, cond, condName));
     }
 
     function stopName(row) {
@@ -612,15 +558,20 @@
       return false;
     }
 
-    function getInterchangeFee(rFrom, rTo, transferStop) {
+    function getInterchangeFare(rFrom, rTo, transferStop, prevFare, nextFare) {
       for (const rule of interchangeRules) {
         if (!isInterchangeStop(transferStop, rule.zone)) continue;
-        if (String(rFrom).toUpperCase().startsWith(rule.from.toUpperCase()) &&
-            String(rTo).toUpperCase().startsWith(rule.to.toUpperCase())) {
-          return rule.fee;
+        const fromMatch = (rule.fromTokens || []).some(tok => routeMatchesToken(rFrom, tok));
+        const toMatch = (rule.toTokens || []).some(tok => routeMatchesToken(rTo, tok));
+        if (fromMatch && toMatch) {
+          if (String(rule.feeRaw).toLowerCase() === "fare_diff") {
+            return Math.max(0, Number(nextFare || 0) - Number(prevFare || 0));
+          }
+          const num = Number(rule.feeRaw);
+          if (!Number.isNaN(num)) return Math.max(0, num);
         }
       }
-      return null;
+      return Number(nextFare || 0);
     }
 
     function parseHHMM(val) {
@@ -638,20 +589,16 @@
       const chk = document.getElementById("chkCurrentTime");
       const depInput = document.getElementById("naviDep");
       if (!chk || !depInput) return;
-
       if (chk.checked) {
         const now = new Date();
-        const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-        depInput.value = hhmm;
+        depInput.value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
         depInput.disabled = true;
       } else {
         depInput.disabled = false;
       }
     }
 
-    function onCurrentTimeToggle() {
-      syncCurrentTimeInput();
-    }
+    function onCurrentTimeToggle() { syncCurrentTimeInput(); }
 
     function applyLanguageTexts() {
       const isEn = lang === "EN";
@@ -748,8 +695,8 @@
     }
 
     function populateStops() {
-      renderOriginDropdown(document.getElementById("naviOriginInput").value);
-      renderDestDropdown(document.getElementById("naviDestInput").value);
+      renderStopDropdown(document.getElementById("naviOriginInput").value, "naviOriginInput", "originDropdown");
+      renderStopDropdown(document.getElementById("naviDestInput").value, "naviDestInput", "destDropdown");
     }
 
     function renderStopDropdown(typedVal, inputId, dropdownId) {
@@ -771,44 +718,17 @@
       dd.style.display = matches.length ? "block" : "none";
     }
 
-    function renderOriginDropdown(typedVal) {
-      renderStopDropdown(typedVal, "naviOriginInput", "originDropdown");
-    }
-
-    function onOriginInput() { renderOriginDropdown(document.getElementById("naviOriginInput").value); }
-    function onOriginFocus() { renderOriginDropdown(document.getElementById("naviOriginInput").value); }
-
-    function renderDestDropdown(typedVal) {
-      renderStopDropdown(typedVal, "naviDestInput", "destDropdown");
-    }
-
-    function onDestInput() { renderDestDropdown(document.getElementById("naviDestInput").value); }
-    function onDestFocus() { renderDestDropdown(document.getElementById("naviDestInput").value); }
+    function onOriginInput() { renderStopDropdown(document.getElementById("naviOriginInput").value, "naviOriginInput", "originDropdown"); }
+    function onOriginFocus() { renderStopDropdown(document.getElementById("naviOriginInput").value, "naviOriginInput", "originDropdown"); }
+    function onDestInput() { renderStopDropdown(document.getElementById("naviDestInput").value, "naviDestInput", "destDropdown"); }
+    function onDestFocus() { renderStopDropdown(document.getElementById("naviDestInput").value, "naviDestInput", "destDropdown"); }
 
     document.addEventListener("click", (e) => {
-      if (!e.target.closest("#naviOriginInput") && !e.target.closest("#originDropdown")) {
-        document.getElementById("originDropdown").style.display = "none";
-      }
-      if (!e.target.closest("#naviDestInput") && !e.target.closest("#destDropdown")) {
-        document.getElementById("destDropdown").style.display = "none";
-      }
-      if (!e.target.closest(".chk-dd")) {
-        document.querySelectorAll(".chk-dd-menu").forEach(m => m.classList.remove("open"));
-      }
-      if (!e.target.closest("#settingsPanel") && !e.target.closest("#settingsBtn")) {
-        document.getElementById("settingsPanel").classList.remove("open");
-      }
+      if (!e.target.closest("#naviOriginInput") && !e.target.closest("#originDropdown")) document.getElementById("originDropdown").style.display = "none";
+      if (!e.target.closest("#naviDestInput") && !e.target.closest("#destDropdown")) document.getElementById("destDropdown").style.display = "none";
+      if (!e.target.closest(".chk-dd")) document.querySelectorAll(".chk-dd-menu").forEach(m => m.classList.remove("open"));
+      if (!e.target.closest("#settingsPanel") && !e.target.closest("#settingsBtn")) document.getElementById("settingsPanel").classList.remove("open");
     });
-
-    function getNextArrival(code, offset, earliestMin) {
-      const deps = getRouteDepartures(code);
-      if (!deps.length) return earliestMin;
-      for (const d of deps) {
-        const arr = d + (offset || 0);
-        if (arr >= earliestMin) return arr;
-      }
-      return null;
-    }
 
     function runNavi() {
       const origin = document.getElementById("naviOriginInput").value.trim();
@@ -827,27 +747,30 @@
       for (const r of stopsData) {
         if (!noSpecialCond && !showDel && isDeleted(r.condition)) continue;
         if (!matchesCondition(r.route_code, r.condition)) continue;
-        byRoute[r.route_code] = byRoute[r.route_code] || [];
-        byRoute[r.route_code].push(r);
+        if (!isNightAllowedAtTime(r.condition, startMin)) continue;
+        const key = `${r.route_code}||${r.condition || "Normal"}`;
+        byRoute[key] = byRoute[key] || [];
+        byRoute[key].push(r);
       }
-      for (const rows of Object.values(byRoute)) {
-        rows.sort((a, b) => a.stop_order - b.stop_order);
-      }
+      for (const rows of Object.values(byRoute)) rows.sort((a, b) => a.stop_order - b.stop_order);
 
       const stopIndex = new Map();
-      for (const [code, rows] of Object.entries(byRoute)) {
+      for (const [key, rows] of Object.entries(byRoute)) {
+        const code = rows[0].route_code;
         for (const s of rows) {
           const name = stopName(s);
           if (!stopIndex.has(name)) stopIndex.set(name, []);
-          stopIndex.get(name).push({ route: code, stop: s });
+          stopIndex.get(name).push({ key, route: code, stop: s });
         }
       }
 
       const destEntries = stopIndex.get(dest) || [];
-      const destRouteSet = new Set(destEntries.map(e => e.route));
+      const destKeySet = new Set(destEntries.map(e => e.key));
       const results = [];
 
-      for (const [code, rows] of Object.entries(byRoute)) {
+      // Direct
+      for (const [key, rows] of Object.entries(byRoute)) {
+        const code = rows[0].route_code;
         const o = rows.find(x => stopName(x) === origin);
         const d = rows.find(x => stopName(x) === dest);
         if (o && d && o.stop_order < d.stop_order) {
@@ -856,7 +779,7 @@
           const ride = Math.max(0, (d.offset || 0) - (o.offset || 0));
           const fare = Number(o.boarding_fare || 0);
           results.push({
-            key: `${code}`,
+            key: code,
             type: lang === "EN" ? "Direct" : "直達",
             dep: boardArr,
             arr: boardArr + ride,
@@ -867,33 +790,29 @@
         }
       }
 
-      for (const [r1, rows1] of Object.entries(byRoute)) {
+      // 1 Transfer
+      for (const [k1, rows1] of Object.entries(byRoute)) {
+        const r1 = rows1[0].route_code;
         const o = rows1.find(x => stopName(x) === origin);
         if (!o) continue;
         const leg1Board = getNextArrival(r1, o.offset || 0, startMin);
         if (leg1Board === null) continue;
+        const f1 = Number(o.boarding_fare || 0);
 
         for (const mid1 of rows1) {
           if (mid1.stop_order <= o.stop_order) continue;
           const mid1Name = stopName(mid1);
           if (mid1Name === dest || mid1Name === origin) continue;
           const arr1 = leg1Board + Math.max(0, (mid1.offset || 0) - (o.offset || 0));
-          const connecting1 = stopIndex.get(mid1Name) || [];
 
-          for (const { route: r2, stop: mid1BoardStop } of connecting1) {
-            if (r2 === r1 || !destRouteSet.has(r2)) continue;
-            const rows2 = byRoute[r2];
-            const d = rows2.find(x => stopName(x) === dest && x.stop_order > mid1BoardStop.stop_order);
+          for (const { key: k2, route: r2, stop: mid1BoardStop } of (stopIndex.get(mid1Name) || [])) {
+            if (k2 === k1 || !destKeySet.has(k2)) continue;
+            const d = byRoute[k2].find(x => stopName(x) === dest && x.stop_order > mid1BoardStop.stop_order);
             if (!d) continue;
-
             const leg2Board = getNextArrival(r2, mid1BoardStop.offset || 0, arr1 + 3);
             if (leg2Board === null) continue;
-
             const arr2 = leg2Board + Math.max(0, (d.offset || 0) - (mid1BoardStop.offset || 0));
-            const f1 = Number(o.boarding_fare || 0);
-            const f2 = Number(mid1BoardStop.boarding_fare || 0);
-            const disc1 = getInterchangeFee(r1, r2, mid1Name);
-            const leg2Fare = disc1 !== null ? Math.max(0, disc1) : f2;
+            const leg2Fare = getInterchangeFare(r1, r2, mid1Name, f1, mid1BoardStop.boarding_fare);
 
             results.push({
               key: `${r1}>${mid1Name}>${r2}`,
@@ -904,69 +823,6 @@
               totalFare: f1 + leg2Fare,
               summary: `${formatRouteName(r1)} (${origin} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name} ➔ ${dest}, $${leg2Fare.toFixed(1)})`
             });
-          }
-        }
-      }
-
-      for (const [r1, rows1] of Object.entries(byRoute)) {
-        const o = rows1.find(x => stopName(x) === origin);
-        if (!o) continue;
-        const leg1Board = getNextArrival(r1, o.offset || 0, startMin);
-        if (leg1Board === null) continue;
-
-        for (const mid1 of rows1) {
-          if (mid1.stop_order <= o.stop_order) continue;
-          const mid1Name = stopName(mid1);
-          if (mid1Name === dest || mid1Name === origin) continue;
-          const arr1 = leg1Board + Math.max(0, (mid1.offset || 0) - (o.offset || 0));
-          const connecting1 = stopIndex.get(mid1Name) || [];
-
-          for (const { route: r2, stop: mid1BoardStop } of connecting1) {
-            if (r2 === r1) continue;
-            const rows2 = byRoute[r2];
-            const leg2Board = getNextArrival(r2, mid1BoardStop.offset || 0, arr1 + 3);
-            if (leg2Board === null) continue;
-
-            for (const mid2 of rows2) {
-              if (mid2.stop_order <= mid1BoardStop.stop_order) continue;
-              const mid2Name = stopName(mid2);
-              if (mid2Name === dest || mid2Name === origin || mid2Name === mid1Name) continue;
-              const arr2 = leg2Board + Math.max(0, (mid2.offset || 0) - (mid1BoardStop.offset || 0));
-              const connecting2 = stopIndex.get(mid2Name) || [];
-
-              for (const { route: r3, stop: mid2BoardStop } of connecting2) {
-                if (r3 === r2 || r3 === r1 || !destRouteSet.has(r3)) continue;
-                const rows3 = byRoute[r3];
-                const d = rows3.find(x => stopName(x) === dest && x.stop_order > mid2BoardStop.stop_order);
-                if (!d) continue;
-
-                const leg3Board = getNextArrival(r3, mid2BoardStop.offset || 0, arr2 + 3);
-                if (leg3Board === null) continue;
-
-                const arr3 = leg3Board + Math.max(0, (d.offset || 0) - (mid2BoardStop.offset || 0));
-                const f1 = Number(o.boarding_fare || 0);
-                const f2 = Number(mid1BoardStop.boarding_fare || 0);
-                const f3 = Number(mid2BoardStop.boarding_fare || 0);
-
-                const disc1 = getInterchangeFee(r1, r2, mid1Name);
-                const leg2Fare = disc1 !== null ? Math.max(0, disc1) : f2;
-                const disc2 = getInterchangeFee(r2, r3, mid2Name);
-                const leg3Fare = disc2 !== null ? Math.max(0, disc2) : f3;
-
-                results.push({
-                  key: `${r1}>${mid1Name}>${r2}>${mid2Name}>${r3}`,
-                  type: lang === "EN" ? "2 Transfers" : "轉乘 2 次",
-                  dep: leg1Board,
-                  arr: arr3,
-                  totalMins: arr3 - startMin,
-                  totalFare: f1 + leg2Fare + leg3Fare,
-                  summary:
-                    `${formatRouteName(r1)} (${origin} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ` +
-                    `${formatRouteName(r2)} (${mid1Name} ➔ ${mid2Name}, $${leg2Fare.toFixed(1)}) + ` +
-                    `${formatRouteName(r3)} (${mid2Name} ➔ ${dest}, $${leg3Fare.toFixed(1)})`
-                });
-              }
-            }
           }
         }
       }
@@ -1000,11 +856,8 @@
 
     function toggleMapFullscreen() {
       const el = document.getElementById("mapContainer");
-      if (!document.fullscreenElement) {
-        el.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
+      if (!document.fullscreenElement) el.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
     }
 
     setInterval(() => {
