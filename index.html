@@ -283,7 +283,7 @@
             if (rawTt.length) {
               timetableData = rawTt.map(r => ({
                 route_code: String(r.route_code ?? "").trim(),
-                departure_time: String(r.departure_time ?? "").trim(),
+                departure_time: r.departure_time instanceof Date ? r.departure_time : String(r.departure_time ?? "").trim(),
                 interval: String(r.interval ?? "").trim()
               })).filter(t => t.route_code);
             }
@@ -352,6 +352,9 @@
     }
 
     function parseDepTimes(depStr) {
+      if (depStr instanceof Date && !Number.isNaN(depStr.getTime())) {
+        return [depStr.getUTCHours() * 60 + depStr.getUTCMinutes()];
+      }
       return String(depStr || "")
         .split(",")
         .map(s => s.trim())
@@ -361,7 +364,7 @@
           return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
         })
         .filter(v => v !== null);
-    }
+}
 
     function expandTimetableSlot(starts, intervalStr, nextStartMin) {
       if (!starts.length) return [];
