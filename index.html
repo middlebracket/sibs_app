@@ -277,7 +277,7 @@
 
           if (wb.Sheets["Route_stops"]) {
             const rawStops = XLSX.utils.sheet_to_json(wb.Sheets["Route_stops"], { defval: "" });
-            if (rawStops.length) {
+                        if (rawStops.length) {
               stopsData = rawStops.map(r => ({
                 route_code: String(r.route_code ?? "").trim(),
                 stop_order: Number(r.stop_order ?? 0),
@@ -286,8 +286,10 @@
                 boarding_fare: Number(r.boarding_fare ?? 0) || 0,
                 offset: Number(r.travel_time_from_terminus ?? 0) || 0,
                 condition: normalizeRouteCondition(r.route_code, r.route_condition)
+              }));
             }
           }
+
 
           if (wb.Sheets["Timetable"]) {
             const rawTt = XLSX.utils.sheet_to_json(wb.Sheets["Timetable"], { defval: "" });
@@ -385,7 +387,7 @@
       if (iv.includes("+")) {
         const branches = iv.split("+").map(b => parseInt(b.trim(), 10)).filter(n => !Number.isNaN(n));
         const out = [];
-        for (const sMin of starts) {7
+        for (const sMin of starts) {
           for (const step of branches) {
             if (step > 0) {
               for (let c = sMin; c < nextStartMin; c += step) out.push(c);
@@ -441,6 +443,17 @@
       }
       return [...new Set(all)].sort((a, b) => a - b);
     }
+function getWindowArrivals(code, offset, minTime, maxTime) {
+  const deps = getRouteDepartures(code);
+  if (deps === null) {
+    const out = [];
+    for (let t = Math.max(0, minTime); t <= maxTime; t += 15) out.push(t);
+    return out;
+  }
+  return deps
+    .map(d => d + (offset || 0))
+    .filter(arr => arr >= minTime && arr <= maxTime);
+}
 
     function getNextArrival(code, offset, earliestMin) {
       const deps = getRouteDepartures(code);
