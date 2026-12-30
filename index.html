@@ -177,6 +177,15 @@
           <label><input type="checkbox" id="chkDeletedNavi" /> <span id="lblDeleted2">顯示已取消路線</span></label>
           <label><input type="checkbox" id="chkCurrentTime" onchange="onCurrentTimeToggle()" /> <span id="lblCurrentTime">現在時間</span></label>
         </div>
+        <div class="row">
+          <label>
+            <input type="checkbox" id="chkEarlyLeave" onchange="onEarlyLeaveToggle()" />
+            <span id="lblEarlyLeave">Early Leave</span>
+          </label>
+          <label id="lblMaxEarly">Max early (mins):</label>
+          <input type="number" id="naviMaxEarly" value="15" min="1" max="180" style="max-width:65px;" disabled oninput="runNavi()" />
+        </div>
+
 
         <div class="row">
           <div class="chk-dd" id="condDdNavi">
@@ -655,7 +664,8 @@ function isRouteAllowedInWindow(routeCode, startMin) {
       }
     }
 
-    function onCurrentTimeToggle() { syncCurrentTimeInput(); }
+    function onCurrentTimeToggle() { syncCurrentTimeInput(); syncEarlyLeaveLock();}
+
 
     function applyLanguageTexts() {
       const isEn = lang === "EN";
@@ -694,6 +704,11 @@ function isRouteAllowedInWindow(routeCode, startMin) {
 document.getElementById("lblMaxInterchanges").textContent = isEn ? "Max Interchanges:" : "最多轉乘次數：";
 
 document.getElementById("lblMaxResults").textContent = isEn ? "Max Options:" : "顯示路線上限：";
+
+document.getElementById("lblEarlyLeave").textContent = isEn ? "Early Leave" : "提早出發";
+
+document.getElementById("lblMaxEarly").textContent = isEn ? "Max early (mins):" : "最多提早 (分鐘):";
+
 
 
       renderConditionMenus();
@@ -792,6 +807,28 @@ document.getElementById("lblMaxResults").textContent = isEn ? "Max Options:" : "
       if (!e.target.closest("#settingsPanel") && !e.target.closest("#settingsBtn")) document.getElementById("settingsPanel").classList.remove("open");
     });
 
+    function syncEarlyLeaveLock() {
+      const currTimeChk = document.getElementById("chkCurrentTime");
+      const earlyChk = document.getElementById("chkEarlyLeave");
+      const maxEarlyInput = document.getElementById("naviMaxEarly");
+      if (!earlyChk || !maxEarlyInput) return;
+
+      const isCurrentTimeOn = currTimeChk && currTimeChk.checked;
+      if (isCurrentTimeOn) {
+        earlyChk.checked = false;
+        earlyChk.disabled = true;
+        maxEarlyInput.disabled = true;
+      } else {
+        earlyChk.disabled = false;
+        maxEarlyInput.disabled = !earlyChk.checked;
+      }
+    }
+
+    function onEarlyLeaveToggle() {
+      syncEarlyLeaveLock();
+      runNavi();
+    }
+
  
 function runNavi() {
   updateNaviSettings();
@@ -803,8 +840,18 @@ function runNavi() {
   }
 
   const startMin = parseHHMM(document.getElementById("naviDep").value);
-  const earliestWindow = startMin - 120; // 2 hours before navi time
-  const latestWindow = startMin + 180;
+
+const earlyLeave = document.getElementById("chkEarlyLeave")?.checked || false;
+const maxEarly = earlyLeave
+  ? Math.max(0, parseInt(document.getElementById("naviMaxEarly")?.value || "0", 10) || 0)
+  : 0;
+
+      const searchFromMin = Math.max(0, startMin - maxEarly);
+      const calcTotalMins = (firstBoardMin, finalArrMin) =>
+        earlyLeave ? (finalArrMin - firstBoardMin) : (finalArrMin - startMin);
+      const earliestWindow = searchFromMin;
+      const latestWindow = startMin + 180;
+
 
   const showDel = document.getElementById("chkDeletedNavi").checked;
   const noSpecialCond = selectedConditions.size === 0;
@@ -849,7 +896,7 @@ function runNavi() {
           type: lang === "EN" ? "Direct" : "直達",
           dep: boardArr,
           arr: boardArr + ride,
-          rideMins: ride,
+          rideMins: calcTotalMins(boardArr, boardArr + ride),
           totalFare: fare,
           summary: `${formatRouteName(code)}: ${origin} ➔ ${dest} ($${fare.toFixed(1)})`
         });
@@ -891,7 +938,7 @@ function runNavi() {
               type: lang === "EN" ? "1 Transfer" : "轉乘 1 次",
               dep: leg1Board,
               arr: arr2,
-              rideMins: arr2 - leg1Board,
+              rideMins: calcTotalMins(leg1Board, arr2),
               totalFare: f1 + leg2Fare,
               summary: `${formatRouteName(r1)} (${origin} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name} ➔ ${dest}, $${leg2Fare.toFixed(1)})`
             });
@@ -950,7 +997,7 @@ function runNavi() {
                   type: lang === "EN" ? "2 Transfers" : "轉乘 2 次",
                   dep: leg1Board,
                   arr: arr3,
-                  rideMins: arr3 - leg1Board,
+                  rideMins: calcTotalMins(leg1Board, arr3),
                   totalFare: f1 + leg2Fare + leg3Fare,
                   summary: `${formatRouteName(r1)} (${origin} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name} ➔ ${mid2Name}, $${leg2Fare.toFixed(1)}) + ${formatRouteName(r3)} (${mid2Name} ➔ ${dest}, $${leg3Fare.toFixed(1)})`
                 });
