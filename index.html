@@ -230,7 +230,7 @@
 
   <script>
     let lang = "ZH";
-    const conditionOptions = ["Marathon", "Strong Wind", "Typhoon"];
+    const conditionOptions = ["Marathon", "Strong Wind", "Typhoon", "Tomb", "Festival"];
     let selectedConditions = new Set();
 
     let stopsData = [];
@@ -239,7 +239,9 @@
     let conditionRules = {
       "Marathon": [],
       "Strong Wind": [],
-      "Typhoon": []
+      "Typhoon": [],
+      "Tomb": [],
+      "Festival": []
     };
 
     let maxInterchanges = 2;
@@ -565,17 +567,22 @@
       return s.includes("deleted") || s.includes("delete") || s.includes("已取消");
     }
 
-    function isNormalOrNightRoute(cond) {
+    function hasActiveConditionTag(cond) {
       const cLow = String(cond || "").trim().toLowerCase();
-      return ["", "-", "nan", "none", "normal", "night", "regular"].includes(cLow);
+      const condTokens = cLow.split(/[,/+\n]/).map(t => t.trim()).filter(Boolean);
+      return condTokens.some(t =>
+        conditionOptions.some(opt => t.includes(opt.toLowerCase()))
+      );
+    }
+
+    function isNormalOrNightRoute(cond) {
+      return !hasActiveConditionTag(cond);
     }
 
     function evaluateSingleCondition(routeCode, cond, condName) {
       const cLow = String(cond || "").trim().toLowerCase();
       const condTokens = cLow.split(/[,/+\n]/).map(t => t.trim()).filter(Boolean);
-      const hasSpecialTag = condTokens.some(
-        t => !["", "-", "nan", "none", "normal", "night", "regular", "deleted", "已取消"].includes(t)
-      );
+      const hasSpecialTag = hasActiveConditionTag(cond);
       const matchesThisCond = condTokens.some(t => t.includes(condName.toLowerCase()));
 
       const rules = conditionRules[condName] || [];
@@ -824,7 +831,6 @@
       return formatRouteName(a) === formatRouteName(b);
     }
 
-    // Suppress transfer options whose first leg already has a direct (0-interchange) path
     function hasDirectRouteSuppressingTransfers(routeCode, directGroups, directRawCodes) {
       const codeUp = String(routeCode || "").trim().toUpperCase();
       const grp = formatRouteName(codeUp);
