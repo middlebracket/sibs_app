@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
@@ -110,25 +110,24 @@
 
     <div class="settings-panel" id="settingsPanel" onclick="event.stopPropagation()">
       <div class="row" style="margin-bottom:0;">
-  <strong id="lblSettingsTitle">設定</strong>
+        <strong id="lblSettingsTitle">設定</strong>
 
-  <label for="langSelect" id="lblLangSelect">語言：</label>
-  <select id="langSelect" onchange="setLang(this.value)">
-    <option value="ZH" selected>中文 (ZH)</option>
-    <option value="EN">English (EN)</option>
-  </select>
+        <label for="langSelect" id="lblLangSelect">語言：</label>
+        <select id="langSelect" onchange="setLang(this.value)">
+          <option value="ZH" selected>中文 (ZH)</option>
+          <option value="EN">English (EN)</option>
+        </select>
 
-  <label for="maxInterchangesSelect" id="lblMaxInterchanges">最多轉乘次數：</label>
-  <select id="maxInterchangesSelect" onchange="updateNaviSettings()">
-    <option value="0">0</option>
-    <option value="1">1</option>
-    <option value="2" selected>2</option>
-  </select>
+        <label for="maxInterchangesSelect" id="lblMaxInterchanges">最多轉乘次數：</label>
+        <select id="maxInterchangesSelect" onchange="updateNaviSettings()">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+        </select>
 
-  <label for="maxResultsInput" id="lblMaxResults">顯示路線上限：</label>
-  <input type="number" id="maxResultsInput" value="20" min="1" max="100" style="width:70px;" onchange="updateNaviSettings()" />
-</div>
-
+        <label for="maxResultsInput" id="lblMaxResults">顯示路線上限：</label>
+        <input type="number" id="maxResultsInput" value="20" min="1" max="100" style="width:70px;" onchange="updateNaviSettings()" />
+      </div>
     </div>
 
     <div class="nav-grid">
@@ -185,7 +184,6 @@
           <label id="lblMaxEarly">Max early (mins):</label>
           <input type="number" id="naviMaxEarly" value="15" min="1" max="180" style="max-width:65px;" disabled oninput="runNavi()" />
         </div>
-
 
         <div class="row">
           <div class="chk-dd" id="condDdNavi">
@@ -244,6 +242,9 @@
       "Typhoon": []
     };
 
+    let maxInterchanges = 2;
+    let maxNaviOptions = 20;
+
     function splitTokens(val) {
       return String(val || "")
         .split(/[,/]/)
@@ -286,7 +287,7 @@
 
           if (wb.Sheets["Route_stops"]) {
             const rawStops = XLSX.utils.sheet_to_json(wb.Sheets["Route_stops"], { defval: "" });
-                        if (rawStops.length) {
+            if (rawStops.length) {
               stopsData = rawStops.map(r => ({
                 route_code: String(r.route_code ?? "").trim(),
                 stop_order: Number(r.stop_order ?? 0),
@@ -295,22 +296,20 @@
                 boarding_fare: Number(r.boarding_fare ?? 0) || 0,
                 offset: Number(r.travel_time_from_terminus ?? 0) || 0,
                 condition: normalizeRouteCondition(r.route_code, r.route_condition)
-              }));
+              })).filter(s => s.route_code);
             }
           }
 
-
           if (wb.Sheets["Timetable"]) {
-  const rawTt = XLSX.utils.sheet_to_json(wb.Sheets["Timetable"], { defval: "", raw: false });
-  if (rawTt.length) {
-    timetableData = rawTt.map(r => ({
-      route_code: String(r.route_code ?? "").trim(),
-      departure_time: String(r.departure_time ?? "").trim(),
-      interval: String(r.interval ?? "").trim()
-    })).filter(t => t.route_code);
-  }
-}
-
+            const rawTt = XLSX.utils.sheet_to_json(wb.Sheets["Timetable"], { defval: "", raw: false });
+            if (rawTt.length) {
+              timetableData = rawTt.map(r => ({
+                route_code: String(r.route_code ?? "").trim(),
+                departure_time: r.departure_time instanceof Date ? r.departure_time : String(r.departure_time ?? "").trim(),
+                interval: String(r.interval ?? "").trim()
+              })).filter(t => t.route_code);
+            }
+          }
 
           const newRules = [];
           if (wb.Sheets["Z7_interchange_discount"]) {
@@ -374,7 +373,7 @@
       return s;
     }
 
-        function parseDepTimes(depStr) {
+    function parseDepTimes(depStr) {
       if (typeof depStr === "number" && !Number.isNaN(depStr)) {
         return [Math.round(depStr * 1440) % 1440];
       }
@@ -391,7 +390,6 @@
         })
         .filter(v => v !== null);
     }
-
 
     function expandTimetableSlot(starts, intervalStr, nextStartMin) {
       if (!starts.length) return [];
@@ -443,7 +441,7 @@
       const matched = rows.filter(r =>
         String(r.route_code || "").split(",").map(c => c.trim().toUpperCase()).includes(target)
       );
-      if (!matched.length) return null; // null = no timetable entry for this route
+      if (!matched.length) return null;
 
       const slots = matched
         .map(r => ({ starts: parseDepTimes(r.departure_time), iv: r.interval }))
@@ -457,21 +455,22 @@
       }
       return [...new Set(all)].sort((a, b) => a - b);
     }
-function getWindowArrivals(code, offset, minTime, maxTime) {
-  const deps = getRouteDepartures(code);
-  if (deps === null) {
-    const out = [];
-    for (let t = Math.max(0, minTime); t <= maxTime; t += 15) out.push(t);
-    return out;
-  }
-  return deps
-    .map(d => d + (offset || 0))
-    .filter(arr => arr >= minTime && arr <= maxTime);
-}
+
+    function getWindowArrivals(code, offset, minTime, maxTime) {
+      const deps = getRouteDepartures(code);
+      if (deps === null) {
+        const out = [];
+        for (let t = Math.max(0, minTime); t <= maxTime; t += 15) out.push(t);
+        return out;
+      }
+      return deps
+        .map(d => d + (offset || 0))
+        .filter(arr => arr >= minTime && arr <= maxTime);
+    }
 
     function getNextArrival(code, offset, earliestMin) {
       const deps = getRouteDepartures(code);
-      if (deps === null) return earliestMin; // fallback only when route has no timetable row
+      if (deps === null) return earliestMin;
       if (!deps.length) return null;
       for (const d of deps) {
         const arr = d + (offset || 0);
@@ -480,40 +479,35 @@ function getWindowArrivals(code, offset, minTime, maxTime) {
       return null;
     }
 
-    let maxInterchanges = 2;
-let maxNaviOptions = 20;
+    function updateNaviSettings() {
+      const ic = parseInt(document.getElementById("maxInterchangesSelect").value, 10);
+      maxInterchanges = Number.isNaN(ic) ? 2 : Math.max(0, Math.min(2, ic));
+      const res = parseInt(document.getElementById("maxResultsInput").value, 10);
+      maxNaviOptions = Number.isNaN(res) || res < 1 ? 20 : Math.min(100, res);
+      document.getElementById("maxResultsInput").value = maxNaviOptions;
+    }
 
-function updateNaviSettings() {
-  const ic = parseInt(document.getElementById("maxInterchangesSelect").value, 10);
-  maxInterchanges = Number.isNaN(ic) ? 2 : Math.max(0, Math.min(2, ic));
-  const res = parseInt(document.getElementById("maxResultsInput").value, 10);
-  maxNaviOptions = Number.isNaN(res) || res < 1 ? 20 : Math.min(100, res);
-  document.getElementById("maxResultsInput").value = maxNaviOptions;
-}
+    function isNightRoute(routeCode) {
+      return String(routeCode || "").trim().toUpperCase().startsWith("N");
+    }
 
-// 凡係 N 字開頭先當通宵線，其餘一律當日間線
-function isNightRoute(routeCode) {
-  return String(routeCode || "").trim().toUpperCase().startsWith("N");
-}
+    function normalizeRouteCondition(routeCode, rawCond) {
+      const base = String(rawCond || "").trim();
+      const low = base.toLowerCase();
+      if (isNightRoute(routeCode)) {
+        return (!base || ["normal", "regular", "-", "nan", "none"].includes(low)) ? "Night" : base;
+      }
+      return (!base || ["night", "regular", "-", "nan", "none"].includes(low)) ? "Normal" : base;
+    }
 
-function normalizeRouteCondition(routeCode, rawCond) {
-  const base = String(rawCond || "").trim();
-  const low = base.toLowerCase();
-  if (isNightRoute(routeCode)) {
-    return (!base || ["normal", "regular", "-", "nan", "none"].includes(low)) ? "Night" : base;
-  }
-  return (!base || ["night", "regular", "-", "nan", "none"].includes(low)) ? "Normal" : base;
-}
-
-function isRouteAllowedInWindow(routeCode, startMin) {
-  if (!isNightRoute(routeCode)) return true;
-  for (let t = startMin - 120; t <= startMin + 120; t += 30) {
-    const norm = ((Math.round(t) % 1440) + 1440) % 1440;
-    if (norm >= 23 * 60 || norm < 6 * 60) return true;
-  }
-  return false;
-}
-
+    function isRouteAllowedInWindow(routeCode, startMin) {
+      if (!isNightRoute(routeCode)) return true;
+      for (let t = startMin - 120; t <= startMin + 120; t += 30) {
+        const norm = ((Math.round(t) % 1440) + 1440) % 1440;
+        if (norm >= 23 * 60 || norm < 6 * 60) return true;
+      }
+      return false;
+    }
 
     function getCondButtonText() {
       const active = [...selectedConditions];
@@ -566,6 +560,11 @@ function isRouteAllowedInWindow(routeCode, startMin) {
       document.getElementById("settingsPanel").classList.toggle("open");
     }
 
+    function isDeleted(cond) {
+      const s = String(cond || "").toLowerCase();
+      return s.includes("deleted") || s.includes("delete") || s.includes("已取消");
+    }
+
     function isNormalOrNightRoute(cond) {
       const cLow = String(cond || "").trim().toLowerCase();
       return ["", "-", "nan", "none", "normal", "night", "regular"].includes(cLow);
@@ -604,17 +603,12 @@ function isRouteAllowedInWindow(routeCode, startMin) {
     }
 
     function matchesCondition(routeCode, cond) {
-      if (!selectedConditions.size) return isNormalOrNightRoute(cond) || isDeleted(cond);
+      if (!selectedConditions.size) return isNormalOrNightRoute(cond);
       return [...selectedConditions].some(condName => evaluateSingleCondition(routeCode, cond, condName));
     }
 
     function stopName(row) {
       return lang === "ZH" ? (row.stop_chinese_name || row.stop_english_name) : (row.stop_english_name || row.stop_chinese_name);
-    }
-
-    function isDeleted(cond) {
-      const s = String(cond || "").toLowerCase();
-      return s.includes("deleted") || s.includes("已取消");
     }
 
     function isInterchangeStop(stopLabel, zone) {
@@ -664,8 +658,7 @@ function isRouteAllowedInWindow(routeCode, startMin) {
       }
     }
 
-    function onCurrentTimeToggle() { syncCurrentTimeInput(); syncEarlyLeaveLock();}
-
+    function onCurrentTimeToggle() { syncCurrentTimeInput(); syncEarlyLeaveLock(); }
 
     function applyLanguageTexts() {
       const isEn = lang === "EN";
@@ -701,15 +694,10 @@ function isRouteAllowedInWindow(routeCode, startMin) {
       document.getElementById("creditsTitle").textContent = isEn ? "Credits" : "鳴謝";
       document.getElementById("creditsMapLabel").textContent = isEn ? "Map:" : "地圖：";
 
-document.getElementById("lblMaxInterchanges").textContent = isEn ? "Max Interchanges:" : "最多轉乘次數：";
-
-document.getElementById("lblMaxResults").textContent = isEn ? "Max Options:" : "顯示路線上限：";
-
-document.getElementById("lblEarlyLeave").textContent = isEn ? "Early Leave" : "提早出發";
-
-document.getElementById("lblMaxEarly").textContent = isEn ? "Max early (mins):" : "最多提早 (分鐘):";
-
-
+      document.getElementById("lblMaxInterchanges").textContent = isEn ? "Max Interchanges:" : "最多轉乘次數：";
+      document.getElementById("lblMaxResults").textContent = isEn ? "Max Options:" : "顯示路線上限：";
+      document.getElementById("lblEarlyLeave").textContent = isEn ? "Early Leave" : "提早出發";
+      document.getElementById("lblMaxEarly").textContent = isEn ? "Max early (mins):" : "最多提早 (分鐘):";
 
       renderConditionMenus();
       populateStops();
@@ -734,7 +722,6 @@ document.getElementById("lblMaxEarly").textContent = isEn ? "Max early (mins):" 
     function renderRoutes() {
       const q = document.getElementById("routeSearch").value.trim().toLowerCase();
       const showDel = document.getElementById("chkDeletedRoutes").checked;
-      const noSpecialCond = selectedConditions.size === 0;
 
       const byRoute = {};
       for (const row of stopsData) {
@@ -750,7 +737,7 @@ document.getElementById("lblMaxEarly").textContent = isEn ? "Max early (mins):" 
         rows.sort((a, b) => a.stop_order - b.stop_order);
         const code = rows[0].route_code;
         const cond = rows[0].condition || "Normal";
-        if (!noSpecialCond && !showDel && isDeleted(cond)) continue;
+        if (!showDel && isDeleted(cond)) continue;
         if (!matchesCondition(code, cond)) continue;
 
         const dispCode = formatRouteName(code);
@@ -829,11 +816,6 @@ document.getElementById("lblMaxEarly").textContent = isEn ? "Max early (mins):" 
       runNavi();
     }
 
-    function isDeleted(cond) {
-      const c = String(cond || "").trim().toLowerCase();
-      return c === "deleted" || c.includes("delete");
-    }
-
     function isSameRouteGroup(rA, rB) {
       const a = String(rA || "").trim().toUpperCase();
       const b = String(rB || "").trim().toUpperCase();
@@ -842,22 +824,30 @@ document.getElementById("lblMaxEarly").textContent = isEn ? "Max early (mins):" 
       return formatRouteName(a) === formatRouteName(b);
     }
 
- 
-function runNavi() {
-  updateNaviSettings();
-  const origin = document.getElementById("naviOriginInput").value.trim();
-  const dest = document.getElementById("naviDestInput").value.trim();
-  if (!origin || !dest || origin === dest) {
-    document.getElementById("naviResults").innerHTML = "";
-    return;
-  }
+    // Suppress transfer options whose first leg already has a direct (0-interchange) path
+    function hasDirectRouteSuppressingTransfers(routeCode, directGroups, directRawCodes) {
+      const codeUp = String(routeCode || "").trim().toUpperCase();
+      const grp = formatRouteName(codeUp);
+      return directRawCodes.has(codeUp) || directGroups.has(grp);
+    }
 
-  const startMin = parseHHMM(document.getElementById("naviDep").value);
+    function runNavi() {
+      updateNaviSettings();
+      const origin = document.getElementById("naviOriginInput").value.trim();
+      const dest = document.getElementById("naviDestInput").value.trim();
+      if (!origin || !dest || origin.toLowerCase() === dest.toLowerCase()) {
+        document.getElementById("naviResults").innerHTML = "";
+        return;
+      }
 
-const earlyLeave = document.getElementById("chkEarlyLeave")?.checked || false;
-const maxEarly = earlyLeave
-  ? Math.max(0, parseInt(document.getElementById("naviMaxEarly")?.value || "0", 10) || 0)
-  : 0;
+      const originKey = origin.toLowerCase();
+      const destKey = dest.toLowerCase();
+      const startMin = parseHHMM(document.getElementById("naviDep").value);
+
+      const earlyLeave = document.getElementById("chkEarlyLeave")?.checked || false;
+      const maxEarly = earlyLeave
+        ? Math.max(0, parseInt(document.getElementById("naviMaxEarly")?.value || "0", 10) || 0)
+        : 0;
 
       const searchFromMin = Math.max(0, startMin - maxEarly);
       const calcTotalMins = (firstBoardMin, finalArrMin) =>
@@ -865,188 +855,203 @@ const maxEarly = earlyLeave
       const earliestWindow = searchFromMin;
       const latestWindow = startMin + 180;
 
+      const showDel = document.getElementById("chkDeletedNavi").checked;
+      const sortMode = document.getElementById("naviSort").value;
 
-  const showDel = document.getElementById("chkDeletedNavi").checked;
-  const noSpecialCond = selectedConditions.size === 0;
-  const sortMode = document.getElementById("naviSort").value;
-
-  const byRoute = {};
-  for (const r of stopsData) {
-    if (!noSpecialCond && !showDel && isDeleted(r.condition)) continue;
-    if (!matchesCondition(r.route_code, r.condition)) continue;
-    if (!isRouteAllowedInWindow(r.route_code, startMin)) continue;
-    const key = `${r.route_code}||${r.condition || "Normal"}`;
-    byRoute[key] = byRoute[key] || [];
-    byRoute[key].push(r);
-  }
-  for (const rows of Object.values(byRoute)) rows.sort((a, b) => a.stop_order - b.stop_order);
-
-  const stopIndex = new Map();
-  for (const [key, rows] of Object.entries(byRoute)) {
-    const code = rows[0].route_code;
-    for (const s of rows) {
-      const name = stopName(s);
-      if (!stopIndex.has(name)) stopIndex.set(name, []);
-      stopIndex.get(name).push({ key, route: code, stop: s });
-    }
-  }
-
-  const destKeySet = new Set((stopIndex.get(dest) || []).map(e => e.key));
-  const results = [];
-
-  // 0 Interchanges
-  for (const [, rows] of Object.entries(byRoute)) {
-    const code = rows[0].route_code;
-    const o = rows.find(x => stopName(x) === origin);
-    const d = rows.find(x => stopName(x) === dest);
-    if (o && d && o.stop_order < d.stop_order) {
-      const boards = getWindowArrivals(code, o.offset || 0, earliestWindow, latestWindow);
-      const ride = Math.max(0, (d.offset || 0) - (o.offset || 0));
-      const fare = Number(o.boarding_fare || 0);
-      for (const boardArr of boards) {
-        results.push({
-          routeCombo: code,
-          type: lang === "EN" ? "Direct" : "直達",
-          dep: boardArr,
-          arr: boardArr + ride,
-          rideMins: calcTotalMins(boardArr, boardArr + ride),
-          totalFare: fare,
-          summary: `${formatRouteName(code)}: ${origin} ➔ ${dest} ($${fare.toFixed(1)})`
-        });
+      const byRoute = {};
+      for (const r of stopsData) {
+        if (!showDel && isDeleted(r.condition)) continue;
+        if (!matchesCondition(r.route_code, r.condition)) continue;
+        if (!isRouteAllowedInWindow(r.route_code, startMin)) continue;
+        const key = `${r.route_code}||${r.condition || "Normal"}`;
+        byRoute[key] = byRoute[key] || [];
+        byRoute[key].push(r);
       }
-    }
-  }
+      for (const rows of Object.values(byRoute)) rows.sort((a, b) => a.stop_order - b.stop_order);
 
-  // 1 Interchange
-  if (maxInterchanges >= 1) {
-    for (const [k1, rows1] of Object.entries(byRoute)) {
-      const r1 = rows1[0].route_code;
-      const o = rows1.find(x => stopName(x) === origin);
-      if (!o) continue;
-      const boards1 = getWindowArrivals(r1, o.offset || 0, earliestWindow, latestWindow);
-      if (!boards1.length) continue;
-      const f1 = Number(o.boarding_fare || 0);
+      const stopIndex = new Map();
+      for (const [key, rows] of Object.entries(byRoute)) {
+        const code = rows[0].route_code;
+        for (const s of rows) {
+          const nameKey = stopName(s).toLowerCase();
+          if (!stopIndex.has(nameKey)) stopIndex.set(nameKey, []);
+          stopIndex.get(nameKey).push({ key, route: code, stop: s });
+        }
+      }
 
-      for (const mid1 of rows1) {
-        if (mid1.stop_order <= o.stop_order) continue;
-        const mid1Name = stopName(mid1);
-        if (mid1Name === dest || mid1Name === origin) continue;
-        const leg1Ride = Math.max(0, (mid1.offset || 0) - (o.offset || 0));
+      const destKeySet = new Set((stopIndex.get(destKey) || []).map(e => e.key));
+      const directGroups = new Set();
+      const directRawCodes = new Set();
+      const results = [];
 
-        for (const { key: k2, route: r2, stop: mid1BoardStop } of (stopIndex.get(mid1Name) || [])) {
-          if (k2 === k1 || !destKeySet.has(k2)) continue;
-          const d = byRoute[k2].find(x => stopName(x) === dest && x.stop_order > mid1BoardStop.stop_order);
-          if (!d) continue;
-          const leg2Ride = Math.max(0, (d.offset || 0) - (mid1BoardStop.offset || 0));
-          const leg2Fare = getInterchangeFare(r1, r2, mid1Name, f1, mid1BoardStop.boarding_fare);
-
-          for (const leg1Board of boards1) {
-            const arr1 = leg1Board + leg1Ride;
-            const leg2Board = getNextArrival(r2, mid1BoardStop.offset || 0, arr1 + 3);
-            if (leg2Board === null || leg2Board - arr1 > 90) continue;
-            const arr2 = leg2Board + leg2Ride;
-
+      // 0 Interchanges
+      for (const [, rows] of Object.entries(byRoute)) {
+        const code = rows[0].route_code;
+        const o = rows.find(x => stopName(x).toLowerCase() === originKey);
+        const d = rows.find(x => stopName(x).toLowerCase() === destKey);
+        if (o && d && o.stop_order < d.stop_order) {
+          const boards = getWindowArrivals(code, o.offset || 0, earliestWindow, latestWindow);
+          const ride = Math.max(0, (d.offset || 0) - (o.offset || 0));
+          const fare = Number(o.boarding_fare || 0);
+          if (boards.length) {
+            directRawCodes.add(code.trim().toUpperCase());
+            directGroups.add(formatRouteName(code));
+          }
+          const oLabel = stopName(o);
+          const dLabel = stopName(d);
+          for (const boardArr of boards) {
             results.push({
-              routeCombo: `${r1}>${mid1Name}>${r2}`,
-              type: lang === "EN" ? "1 Transfer" : "轉乘 1 次",
-              dep: leg1Board,
-              arr: arr2,
-              rideMins: calcTotalMins(leg1Board, arr2),
-              totalFare: f1 + leg2Fare,
-              summary: `${formatRouteName(r1)} (${origin} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name} ➔ ${dest}, $${leg2Fare.toFixed(1)})`
+              routeCombo: code,
+              type: lang === "EN" ? "Direct" : "直達",
+              dep: boardArr,
+              arr: boardArr + ride,
+              rideMins: calcTotalMins(boardArr, boardArr + ride),
+              totalFare: fare,
+              summary: `${formatRouteName(code)}: ${oLabel} ➔ ${dLabel} ($${fare.toFixed(1)})`
             });
           }
         }
       }
-    }
-  }
 
-  // 2 Interchanges
-  if (maxInterchanges >= 2) {
-    for (const [k1, rows1] of Object.entries(byRoute)) {
-      const r1 = rows1[0].route_code;
-      const o = rows1.find(x => stopName(x) === origin);
-      if (!o) continue;
-      const boards1 = getWindowArrivals(r1, o.offset || 0, earliestWindow, latestWindow);
-      if (!boards1.length) continue;
-      const f1 = Number(o.boarding_fare || 0);
+      // 1 Interchange
+      if (maxInterchanges >= 1) {
+        for (const [k1, rows1] of Object.entries(byRoute)) {
+          const r1 = rows1[0].route_code;
+          if (hasDirectRouteSuppressingTransfers(r1, directGroups, directRawCodes)) continue;
+          const o = rows1.find(x => stopName(x).toLowerCase() === originKey);
+          if (!o) continue;
+          const boards1 = getWindowArrivals(r1, o.offset || 0, earliestWindow, latestWindow);
+          if (!boards1.length) continue;
+          const f1 = Number(o.boarding_fare || 0);
+          const oLabel = stopName(o);
 
-      for (const mid1 of rows1) {
-        if (mid1.stop_order <= o.stop_order) continue;
-        const mid1Name = stopName(mid1);
-        if (mid1Name === dest || mid1Name === origin) continue;
-        const leg1Ride = Math.max(0, (mid1.offset || 0) - (o.offset || 0));
+          for (const mid1 of rows1) {
+            if (mid1.stop_order <= o.stop_order) continue;
+            const mid1Name = stopName(mid1);
+            const mid1Key = mid1Name.toLowerCase();
+            if (mid1Key === destKey || mid1Key === originKey) continue;
+            const leg1Ride = Math.max(0, (mid1.offset || 0) - (o.offset || 0));
 
-        for (const { key: k2, route: r2, stop: mid1BoardStop } of (stopIndex.get(mid1Name) || [])) {
-          if (k2 === k1 || isSameRouteGroup(k1.split("|")[0], k2.split("|")[0])) continue;
-          const rows2 = byRoute[k2];
-          const leg2Fare = getInterchangeFare(r1, r2, mid1Name, f1, mid1BoardStop.boarding_fare);
-
-          for (const mid2 of rows2) {
-            if (mid2.stop_order <= mid1BoardStop.stop_order) continue;
-            const mid2Name = stopName(mid2);
-            if (mid2Name === dest || mid2Name === origin || mid2Name === mid1Name) continue;
-            const leg2Ride = Math.max(0, (mid2.offset || 0) - (mid1BoardStop.offset || 0));
-
-            for (const { key: k3, route: r3, stop: mid2BoardStop } of (stopIndex.get(mid2Name) || [])) {
-              if (k3 === k2 || k3 === k1 || isSameRouteGroup(k2.split("|")[0], k3.split("|")[0]) || isSameRouteGroup(k1.split("|")[0], k3.split("|")[0])) continue;
-              const d = byRoute[k3].find(x => stopName(x) === dest && x.stop_order > mid2BoardStop.stop_order);
+            for (const { key: k2, route: r2, stop: mid1BoardStop } of (stopIndex.get(mid1Key) || [])) {
+              if (k2 === k1 || !destKeySet.has(k2)) continue;
+              const d = byRoute[k2].find(x => stopName(x).toLowerCase() === destKey && x.stop_order > mid1BoardStop.stop_order);
               if (!d) continue;
-              const leg3Ride = Math.max(0, (d.offset || 0) - (mid2BoardStop.offset || 0));
-              const leg3Fare = getInterchangeFare(r2, r3, mid2Name, leg2Fare, mid2BoardStop.boarding_fare);
+              const dLabel = stopName(d);
+              const leg2Ride = Math.max(0, (d.offset || 0) - (mid1BoardStop.offset || 0));
+              const leg2Fare = getInterchangeFare(r1, r2, mid1Name, f1, mid1BoardStop.boarding_fare);
 
               for (const leg1Board of boards1) {
                 const arr1 = leg1Board + leg1Ride;
                 const leg2Board = getNextArrival(r2, mid1BoardStop.offset || 0, arr1 + 3);
-                if (leg2Board === null || leg2Board - arr1 > 60) continue;
+                if (leg2Board === null || leg2Board - arr1 > 90) continue;
                 const arr2 = leg2Board + leg2Ride;
 
-                const leg3Board = getNextArrival(r3, mid2BoardStop.offset || 0, arr2 + 3);
-                if (leg3Board === null || leg3Board - arr2 > 60) continue;
-                const arr3 = leg3Board + leg3Ride;
-
                 results.push({
-                  routeCombo: `${r1}>${mid1Name}>${r2}>${mid2Name}>${r3}`,
-                  type: lang === "EN" ? "2 Transfers" : "轉乘 2 次",
+                  routeCombo: `${r1}>${mid1Name}>${r2}`,
+                  type: lang === "EN" ? "1 Transfer" : "轉乘 1 次",
                   dep: leg1Board,
-                  arr: arr3,
-                  rideMins: calcTotalMins(leg1Board, arr3),
-                  totalFare: f1 + leg2Fare + leg3Fare,
-                  summary: `${formatRouteName(r1)} (${origin} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name} ➔ ${mid2Name}, $${leg2Fare.toFixed(1)}) + ${formatRouteName(r3)} (${mid2Name} ➔ ${dest}, $${leg3Fare.toFixed(1)})`
+                  arr: arr2,
+                  rideMins: calcTotalMins(leg1Board, arr2),
+                  totalFare: f1 + leg2Fare,
+                  summary: `${formatRouteName(r1)} (${oLabel} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name} ➔ ${dLabel}, $${leg2Fare.toFixed(1)})`
                 });
               }
             }
           }
         }
       }
+
+      // 2 Interchanges
+      if (maxInterchanges >= 2) {
+        for (const [k1, rows1] of Object.entries(byRoute)) {
+          const r1 = rows1[0].route_code;
+          if (hasDirectRouteSuppressingTransfers(r1, directGroups, directRawCodes)) continue;
+          const o = rows1.find(x => stopName(x).toLowerCase() === originKey);
+          if (!o) continue;
+          const boards1 = getWindowArrivals(r1, o.offset || 0, earliestWindow, latestWindow);
+          if (!boards1.length) continue;
+          const f1 = Number(o.boarding_fare || 0);
+          const oLabel = stopName(o);
+
+          for (const mid1 of rows1) {
+            if (mid1.stop_order <= o.stop_order) continue;
+            const mid1Name = stopName(mid1);
+            const mid1Key = mid1Name.toLowerCase();
+            if (mid1Key === destKey || mid1Key === originKey) continue;
+            const leg1Ride = Math.max(0, (mid1.offset || 0) - (o.offset || 0));
+
+            for (const { key: k2, route: r2, stop: mid1BoardStop } of (stopIndex.get(mid1Key) || [])) {
+              if (k2 === k1 || isSameRouteGroup(k1.split("|")[0], k2.split("|")[0])) continue;
+              const rows2 = byRoute[k2];
+              const leg2Fare = getInterchangeFare(r1, r2, mid1Name, f1, mid1BoardStop.boarding_fare);
+
+              for (const mid2 of rows2) {
+                if (mid2.stop_order <= mid1BoardStop.stop_order) continue;
+                const mid2Name = stopName(mid2);
+                const mid2Key = mid2Name.toLowerCase();
+                if (mid2Key === destKey || mid2Key === originKey || mid2Key === mid1Key) continue;
+                const leg2Ride = Math.max(0, (mid2.offset || 0) - (mid1BoardStop.offset || 0));
+
+                for (const { key: k3, route: r3, stop: mid2BoardStop } of (stopIndex.get(mid2Key) || [])) {
+                  if (k3 === k2 || k3 === k1 || isSameRouteGroup(k2.split("|")[0], k3.split("|")[0]) || isSameRouteGroup(k1.split("|")[0], k3.split("|")[0])) continue;
+                  const d = byRoute[k3].find(x => stopName(x).toLowerCase() === destKey && x.stop_order > mid2BoardStop.stop_order);
+                  if (!d) continue;
+                  const dLabel = stopName(d);
+                  const leg3Ride = Math.max(0, (d.offset || 0) - (mid2BoardStop.offset || 0));
+                  const leg3Fare = getInterchangeFare(r2, r3, mid2Name, leg2Fare, mid2BoardStop.boarding_fare);
+
+                  for (const leg1Board of boards1) {
+                    const arr1 = leg1Board + leg1Ride;
+                    const leg2Board = getNextArrival(r2, mid1BoardStop.offset || 0, arr1 + 3);
+                    if (leg2Board === null || leg2Board - arr1 > 60) continue;
+                    const arr2 = leg2Board + leg2Ride;
+
+                    const leg3Board = getNextArrival(r3, mid2BoardStop.offset || 0, arr2 + 3);
+                    if (leg3Board === null || leg3Board - arr2 > 60) continue;
+                    const arr3 = leg3Board + leg3Ride;
+
+                    results.push({
+                      routeCombo: `${r1}>${mid1Name}>${r2}>${mid2Name}>${r3}`,
+                      type: lang === "EN" ? "2 Transfers" : "轉乘 2 次",
+                      dep: leg1Board,
+                      arr: arr3,
+                      rideMins: calcTotalMins(leg1Board, arr3),
+                      totalFare: f1 + leg2Fare + leg3Fare,
+                      summary: `${formatRouteName(r1)} (${oLabel} ➔ ${mid1Name}, $${f1.toFixed(1)}) + ${formatRouteName(r2)} (${mid1Name} ➔ ${mid2Name}, $${leg2Fare.toFixed(1)}) + ${formatRouteName(r3)} (${mid2Name} ➔ ${dLabel}, $${leg3Fare.toFixed(1)})`
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      results.sort((a, b) =>
+        sortMode === "fare"
+          ? (a.totalFare - b.totalFare || a.rideMins - b.rideMins || Math.abs(a.dep - startMin) - Math.abs(b.dep - startMin))
+          : (a.rideMins - b.rideMins || a.totalFare - b.totalFare || Math.abs(a.dep - startMin) - Math.abs(b.dep - startMin))
+      );
+
+      const seen = new Set();
+      const uniqueResults = [];
+      for (const item of results) {
+        if (seen.has(item.routeCombo)) continue;
+        seen.add(item.routeCombo);
+        uniqueResults.push(item);
+        if (uniqueResults.length >= maxNaviOptions) break;
+      }
+
+      const out = document.getElementById("naviResults");
+      out.innerHTML = uniqueResults.length
+        ? uniqueResults.map((item, idx) => {
+            const earlyTag = item.dep < startMin
+              ? ` <span class="badge">${lang === "EN" ? `Departs ${startMin - item.dep}m earlier` : `提早 ${startMin - item.dep} 分鐘出發`}</span>`
+              : "";
+            return `<div class="card"><strong>#${idx + 1} ${item.type} (${fmtMin(item.dep)} ➔ ${fmtMin(item.arr)})</strong> — ${item.rideMins}m | $${item.totalFare.toFixed(1)}${earlyTag}<div style="font-size:12px;margin-top:4px;">${item.summary}</div></div>`;
+          }).join("")
+        : `<div class="card">${lang === "EN" ? "No travelling ways found between these two stops for this time." : "此時間沒有找到連接這兩個車站的路線。"}</div>`;
     }
-  }
-
-  results.sort((a, b) =>
-    sortMode === "fare"
-      ? (a.totalFare - b.totalFare || a.rideMins - b.rideMins || Math.abs(a.dep - startMin) - Math.abs(b.dep - startMin))
-      : (a.rideMins - b.rideMins || a.totalFare - b.totalFare || Math.abs(a.dep - startMin) - Math.abs(b.dep - startMin))
-  );
-
-  const seen = new Set();
-  const uniqueResults = [];
-  for (const item of results) {
-    if (seen.has(item.routeCombo)) continue;
-    seen.add(item.routeCombo);
-    uniqueResults.push(item);
-    if (uniqueResults.length >= maxNaviOptions) break;
-  }
-
-  const out = document.getElementById("naviResults");
-  out.innerHTML = uniqueResults.length
-    ? uniqueResults.map((item, idx) => {
-        const earlyTag = item.dep < startMin
-          ? ` <span class="badge">${lang === "EN" ? `Departs ${startMin - item.dep}m earlier` : `提早 ${startMin - item.dep} 分鐘出發`}</span>`
-          : "";
-        return `<div class="card"><strong>#${idx + 1} ${item.type} (${fmtMin(item.dep)} ➔ ${fmtMin(item.arr)})</strong> — ${item.rideMins}m | $${item.totalFare.toFixed(1)}${earlyTag}<div style="font-size:12px;margin-top:4px;">${item.summary}</div></div>`;
-      }).join("")
-    : `<div class="card">${lang === "EN" ? "No travelling ways found between these two stops for this time." : "此時間沒有找到連接這兩個車站的路線。"}</div>`;
-}
 
     function updateMapZoom() {
       const pct = document.getElementById("mapZoom").value;
